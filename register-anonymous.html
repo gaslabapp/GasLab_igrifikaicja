@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GasLab</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="reg-col">
+    <div class="topbar">
+      <a class="brand-plate" href="highscore.html"><img class="brand-logo" src="assets/gaslab-logo.png" alt="GasLab"></a>
+      <span class="spacer"></span>
+      <div class="lang-switch" id="lang">
+        <button type="button" data-lang="sl">SL</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+    </div>
+
+    <h1 data-i18n-html="title">Anonimna <b>prijava</b></h1>
+
+    <div class="formcard">
+      <div class="field">
+        <label for="nick" data-i18n="nick_label">Psevdonim / vzdevek</label>
+        <input id="nick" type="text" maxlength="24" autocomplete="off" data-i18n-ph="nick_ph" placeholder="npr. Gasilec123" autofocus>
+        <div class="hint" data-i18n="nick_hint">Ime, ki bo prikazano na lestvici. Ne vpisuj pravega imena.</div>
+      </div>
+      <div class="err" id="err"></div>
+      <button class="btn primary lg" id="go" style="width:100%; justify-content:center" data-i18n="go">Začni igro →</button>
+
+      <p class="note" style="margin-top:18px; text-align:center" data-i18n="note">
+        🔒 Pri anonimni prijavi ne zbiramo imena, e-pošte, telefona ali gesla.
+      </p>
+      <div class="switch-line"><span data-i18n="switch">Za dogodke/promocije:</span> <a href="register-full.html" data-i18n="switch_link">Polna registracija</a></div>
+    </div>
+    </div>
+  </div>
+
+  <img class="eu-credit" style="height:128px" src="assets/logoti_LAS.png" alt="Sofinancira Evropska unija — LAS Obsotelje in Kozjansko">
+
+  <script src="accounts.js"></script>
+  <script>
+  var MENU = "glavni_meni/index.html";
+
+  /* Dvojezični nizi (SL/EN) ------------------------------------------------*/
+  var T = {
+    sl: {
+      docTitle: "GasLab – Anonimna prijava",
+      title: "Anonimna <b>prijava</b>",
+      nick_label: "Psevdonim / vzdevek",
+      nick_ph: "npr. Gasilec123",
+      nick_hint: "Ime, ki bo prikazano na lestvici. Ne vpisuj pravega imena.",
+      go: "Začni igro →",
+      note: "🔒 Pri anonimni prijavi ne zbiramo imena, e-pošte, telefona ali gesla.",
+      switch: "Za dogodke/promocije:",
+      switch_link: "Polna registracija",
+      err_short: "Vpiši psevdonim (vsaj 2 znaka).",
+      err_taken: "Ta psevdonim je že v uporabi. Izberi drugega.",
+      err_generic: "Napaka pri registraciji."
+    },
+    en: {
+      docTitle: "GasLab – Anonymous sign-in",
+      title: "Anonymous <b>sign-in</b>",
+      nick_label: "Pseudonym / nickname",
+      nick_ph: "e.g. Firefighter123",
+      nick_hint: "The name shown on the leaderboard. Do not enter your real name.",
+      go: "Start the game →",
+      note: "🔒 With anonymous sign-in we do not collect your name, email, phone or password.",
+      switch: "For events/promotions:",
+      switch_link: "Full registration",
+      err_short: "Enter a pseudonym (at least 2 characters).",
+      err_taken: "This pseudonym is already taken. Choose another.",
+      err_generic: "Registration error."
+    }
+  };
+  var lang = (localStorage.getItem("gaslab.lang") === "en") ? "en" : "sl";
+
+  function applyLang(l){
+    lang = l;
+    try { localStorage.setItem("gaslab.lang", l); } catch(e){}
+    var d = T[l];
+    document.documentElement.lang = l;
+    document.title = d.docTitle;
+    document.querySelectorAll("[data-i18n]").forEach(function(el){ var k=el.getAttribute("data-i18n"); if(d[k]!=null) el.textContent=d[k]; });
+    document.querySelectorAll("[data-i18n-html]").forEach(function(el){ var k=el.getAttribute("data-i18n-html"); if(d[k]!=null) el.innerHTML=d[k]; });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function(el){ var k=el.getAttribute("data-i18n-ph"); if(d[k]!=null) el.placeholder=d[k]; });
+    document.querySelectorAll("#lang button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-lang")===l); });
+  }
+  document.querySelectorAll("#lang button").forEach(function(b){
+    b.addEventListener("click", function(){ applyLang(b.getAttribute("data-lang")); });
+  });
+  applyLang(lang);
+
+  /* Registracija -----------------------------------------------------------*/
+  var nick = document.getElementById("nick");
+  var err  = document.getElementById("err");
+  function submit(){
+    err.textContent = "";
+    var p = nick.value.trim();
+    if(p.length < 2){ err.textContent = T[lang].err_short; nick.focus(); return; }
+    if(GLAccounts.nickTaken(p)){ err.textContent = T[lang].err_taken; nick.focus(); return; }
+    try{
+      GLAccounts.registerAnon(p);
+      location.href = MENU + "?lang=" + lang;   // jezik prenesemo v glavni meni
+    }catch(e){ err.textContent = e.message || T[lang].err_generic; }
+  }
+  document.getElementById("go").addEventListener("click", submit);
+  nick.addEventListener("keydown", function(e){ if(e.key==="Enter") submit(); });
+  </script>
+</body>
+</html>

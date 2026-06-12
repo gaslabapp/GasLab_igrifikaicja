@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Evakuacija iz goreče stavbe – GasLab</title>
+<style>
+/* =========================================================================
+   CELOSTNA GRAFIČNA PODOBA (CGP) GasLab
+   Vir: priročnik CGP – glavne barve in tipografija.
+   - GasLab rdeča:    #ED3237
+   - GasLab temno siva:#373435
+   - Bela:            #FFFFFF
+   - Tipografija:     Open Sans (z dovoljenim nadomestkom Arial/Helvetica,
+                      ker zunanjih fontov ne uporabljamo).
+   ========================================================================= */
+:root{
+  --gl-red:#ED3237;
+  --gl-red-dark:#b21f23;
+  --gl-dark:#373435;
+  --gl-dark2:#2a2728;
+  --gl-white:#FFFFFF;
+  --gl-gray:#6f6b6c;
+  --gl-gray-light:#e9e7e7;
+  --gl-green:#2faa4d;     /* zelene evakuacijske oznake */
+  --gl-green-dark:#1f7a37;
+  --gl-orange:#ef8a1f;    /* oranžna interaktivna vrata */
+  --font: "Open Sans", "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+*{ box-sizing:border-box; }
+html,body{
+  margin:0; padding:0; height:100%; width:100%;
+  background:var(--gl-dark2);
+  font-family:var(--font);
+  color:var(--gl-dark);
+  overflow:hidden;
+  -webkit-tap-highlight-color:transparent;
+}
+
+/* ---------- Glavna postavitev: levo 3D (70%), desno dashboard (30%) ------- */
+#app{ display:flex; flex-direction:row; height:100%; width:100%; }
+
+#viewport{
+  position:relative;
+  flex:7 1 0;
+  min-width:0;
+  background:#000;
+  overflow:hidden;
+}
+#scene{
+  display:block;
+  width:100%; height:100%;
+  image-rendering:pixelated;
+  image-rendering:crisp-edges;
+  cursor:crosshair;
+  touch-action:none;
+}
+
+#dashboard{
+  flex:3 1 0;
+  min-width:300px;
+  max-width:430px;
+  background:var(--gl-white);
+  color:var(--gl-dark);
+  border-left:5px solid var(--gl-red);
+  display:flex;
+  flex-direction:column;
+  overflow-y:auto;
+  padding:14px 16px 18px;
+}
+
+/* ---------------------------- HUD na 3D pogledu --------------------------- */
+#hud{
+  position:absolute; top:0; left:0; right:0;
+  display:flex; gap:8px; flex-wrap:wrap;
+  padding:8px 10px;
+  background:linear-gradient(180deg, rgba(20,18,18,.92), rgba(20,18,18,0));
+  pointer-events:none;
+  font-weight:700; color:var(--gl-white);
+}
+.hud-chip{
+  background:rgba(55,52,53,.78);
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:6px;
+  padding:5px 10px;
+  font-size:13px;
+  line-height:1.1;
+  letter-spacing:.3px;
+  display:flex; flex-direction:column;
+}
+.hud-chip .lab{ font-size:9px; font-weight:600; opacity:.72; letter-spacing:1px; }
+.hud-chip .val{ font-size:17px; }
+#hud .chip-time .val{ color:#ffd24a; }
+#hud .chip-time.warn .val{ color:var(--gl-red); }
+#hud .chip-score .val{ color:#8ff0a3; }
+
+/* ----------------------------- Dashboard deli ----------------------------- */
+.brandbar{
+  display:flex; align-items:center; gap:8px;
+  margin:0 0 12px; padding-bottom:10px;
+  border-bottom:2px solid var(--gl-gray-light);
+}
+.brand-logo{ width:30px; height:30px; object-fit:contain; flex:none; display:block; }
+.brand-logo-large {width: 38px;height: 38px;}
+.brand-logo-end {width: 34px;height: 34px;}
+.brand-name{ font-weight:800; font-size:20px; letter-spacing:.5px; }
+.brand-name .g{ color:var(--gl-red); }
+.brand-name .l{ color:var(--gl-dark); }
+.brand-tag{ margin-left:auto; font-size:10px; font-weight:700; color:var(--gl-gray);
+  text-transform:uppercase; letter-spacing:1px; text-align:right; }
+
+.dash-stats{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; }
+.stat{
+  background:var(--gl-gray-light); border-radius:8px; padding:8px 10px;
+  display:flex; flex-direction:column;
+}
+.stat .lab{ font-size:10px; font-weight:700; color:var(--gl-gray); letter-spacing:.6px; text-transform:uppercase; }
+.stat .val{ font-size:22px; font-weight:800; color:var(--gl-dark); }
+.stat.s-time .val{ color:var(--gl-red-dark); }
+.stat.s-score .val{ color:var(--gl-green-dark); }
+
+.situation{ margin-bottom:10px; }
+.sit-head{ display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap; }
+#scNumber{ font-size:11px; font-weight:800; color:var(--gl-white); background:var(--gl-dark);
+  padding:3px 8px; border-radius:20px; letter-spacing:.5px; }
+#doorBadge{ font-size:11px; font-weight:800; padding:3px 8px; border-radius:20px;
+  letter-spacing:.5px; border:1.5px solid; }
+#scTitle{ font-size:18px; font-weight:800; margin:2px 0 6px; color:var(--gl-dark); line-height:1.2; }
+#scDesc{ font-size:13.5px; line-height:1.45; color:#4a4748; margin:0 0 12px; }
+
+#scQuestion{
+  font-size:15px; font-weight:700; line-height:1.35;
+  background:#fff5f5; border-left:4px solid var(--gl-red);
+  padding:9px 12px; border-radius:0 8px 8px 0; margin:0 0 10px;
+}
+
+#answers{ display:flex; flex-direction:column; gap:8px; margin-bottom:12px; }
+.answer-btn{
+  font-family:var(--font); font-size:14px; font-weight:600; text-align:left;
+  background:var(--gl-white); color:var(--gl-dark);
+  border:2px solid var(--gl-gray-light); border-radius:10px;
+  padding:11px 12px; cursor:pointer; line-height:1.3;
+  transition:border-color .12s, background .12s, transform .06s;
+  display:flex; gap:9px; align-items:flex-start;
+}
+.answer-btn .num{
+  flex:none; width:22px; height:22px; border-radius:6px;
+  background:var(--gl-dark); color:#fff; font-weight:800; font-size:13px;
+  display:flex; align-items:center; justify-content:center;
+}
+.answer-btn:hover:not(:disabled){ border-color:var(--gl-red); background:#fff7f7; }
+.answer-btn:active:not(:disabled){ transform:translateY(1px); }
+.answer-btn:focus-visible{ outline:3px solid #373435; outline-offset:2px; }
+.answer-btn:disabled{ cursor:default; opacity:.92; }
+.answer-btn.correct{ border-color:var(--gl-green); background:#eafaee; }
+.answer-btn.correct .num{ background:var(--gl-green); }
+.answer-btn.wrong{ border-color:var(--gl-red); background:#fdecec; }
+.answer-btn.wrong .num{ background:var(--gl-red); }
+
+#feedback{
+  border-radius:10px; padding:11px 12px; font-size:13.5px; line-height:1.4;
+  min-height:62px; margin-bottom:14px; border:2px solid var(--gl-gray-light);
+  background:var(--gl-gray-light); color:#4a4748;
+}
+#feedback .fb-head{ font-weight:800; font-size:14px; margin-bottom:3px; display:flex; align-items:center; gap:6px; }
+#feedback.neutral{ background:var(--gl-gray-light); border-color:#dcd9d9; }
+#feedback.success{ background:#eafaee; border-color:var(--gl-green); color:#1c5e2e; }
+#feedback.success .fb-head{ color:var(--gl-green-dark); }
+#feedback.error{ background:#fdecec; border-color:var(--gl-red); color:#8a2226; }
+#feedback.error .fb-head{ color:var(--gl-red-dark); }
+
+.controls-help{ margin-top:auto; padding-top:12px; border-top:1px solid var(--gl-gray-light); }
+.controls-help h3{ font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--gl-gray);
+  margin:0 0 6px; }
+.controls-help ul{ margin:0; padding-left:0; list-style:none; font-size:12px; color:#5a5758; line-height:1.7; }
+.controls-help kbd{
+  font-family:var(--font); font-size:11px; font-weight:700; background:var(--gl-dark); color:#fff;
+  border-radius:4px; padding:1px 6px; margin:0 1px;
+}
+.dash-tools{ display:flex; gap:8px; margin-top:10px; }
+.tool-btn{
+  font-family:var(--font); font-size:12px; font-weight:700; cursor:pointer;
+  border:2px solid var(--gl-gray-light); background:#fff; color:var(--gl-dark);
+  border-radius:8px; padding:7px 10px; flex:1;
+}
+.tool-btn:hover{ border-color:var(--gl-red); }
+.tool-btn:focus-visible{ outline:3px solid #ffb14a; outline-offset:2px; }
+
+/* --------------------------- Zaslonski (overlay) -------------------------- */
+.screen{
+  position:fixed; inset:0; z-index:50;
+  display:flex; align-items:center; justify-content:center;
+  padding:24px; overflow-y:auto;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(237,50,55,.16), transparent 60%),
+    linear-gradient(160deg,#2a2728 0%, #1b1819 100%);
+}
+.screen.hidden{ display:none; }
+.panel{
+  width:100%; max-width:640px;
+  background:var(--gl-white);
+  border-radius:16px;
+  border-top:8px solid var(--gl-red);
+  box-shadow:0 24px 70px rgba(0,0,0,.55);
+  padding:26px 30px 30px;
+}
+.panel .brandbar{ border:none; padding:0; margin-bottom:18px; }
+.panel h1{ font-size:30px; font-weight:800; margin:0 0 4px; line-height:1.05; color:var(--gl-dark); }
+.panel h1 .accent{ color:var(--gl-red); }
+.panel .subtitle{ font-size:14px; color:var(--gl-gray); font-weight:700; margin:0 0 18px;
+  text-transform:uppercase; letter-spacing:1px; }
+.panel p{ font-size:14.5px; line-height:1.5; color:#4a4748; margin:0 0 14px; }
+.info-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:0 0 18px; }
+@media(max-width:540px){ .info-grid{ grid-template-columns:1fr; } }
+.info-card{ background:var(--gl-gray-light); border-radius:10px; padding:13px 15px; }
+.info-card h4{ margin:0 0 7px; font-size:12px; text-transform:uppercase; letter-spacing:.8px;
+  color:var(--gl-red-dark); }
+.info-card ul{ margin:0; padding-left:18px; font-size:13px; line-height:1.55; color:#4a4748; }
+.info-card kbd{ font-family:var(--font); font-size:11px; font-weight:700; background:var(--gl-dark);
+  color:#fff; border-radius:4px; padding:1px 5px; }
+.notice{
+  display:flex; gap:10px; align-items:flex-start;
+  background:#eafaee; border:1px solid var(--gl-green); border-radius:10px;
+  padding:11px 13px; font-size:13px; color:#1c5e2e; margin:0 0 20px; line-height:1.45;
+}
+.notice strong{ color:var(--gl-green-dark); }
+.cta{
+  font-family:var(--font); font-size:18px; font-weight:800; letter-spacing:.5px;
+  background:var(--gl-red); color:#fff; border:none; border-radius:12px;
+  padding:15px 22px; width:100%; cursor:pointer;
+  box-shadow:0 8px 22px rgba(237,50,55,.4); transition:transform .08s, box-shadow .12s;
+}
+.cta:hover{ box-shadow:0 12px 30px rgba(237,50,55,.5); }
+.cta:active{ transform:translateY(2px); }
+.cta:focus-visible{ outline:3px solid #ffb14a; outline-offset:3px; }
+
+/* končni zaslon */
+.result-big{ display:flex; gap:14px; margin:0 0 18px; flex-wrap:wrap; }
+.result-card{ flex:1 1 120px; background:var(--gl-dark); color:#fff; border-radius:12px; padding:16px;
+  text-align:center; }
+.result-card.green{ background:var(--gl-green-dark); }
+.result-card .lab{ font-size:11px; text-transform:uppercase; letter-spacing:1px; opacity:.8; }
+.result-card .num{ font-size:38px; font-weight:800; line-height:1; margin-top:4px; }
+.summary-box{ background:var(--gl-gray-light); border-radius:10px; padding:14px 16px; margin:0 0 20px; }
+.summary-box h4{ margin:0 0 8px; font-size:13px; color:var(--gl-red-dark); text-transform:uppercase; letter-spacing:.8px; }
+.summary-box ul{ margin:0; padding-left:18px; font-size:13px; line-height:1.6; color:#4a4748; }
+
+/* ----------------------- Smerne tipke na zaslonu ---------------------------- */
+/* Vedno vidne – primarni način igranja je z miško ali zaslonom na dotik. */
+#touch{
+  position:absolute; left:0; right:0; bottom:0;
+  display:flex; pointer-events:none; padding:14px;
+  justify-content:space-between; align-items:flex-end;
+}
+.pad{ display:grid; grid-template-columns:repeat(3,58px); grid-template-rows:repeat(2,58px); gap:6px; pointer-events:auto;
+  filter: drop-shadow(0 4px 12px rgba(0,0,0,.45)); }
+.pad button{
+  font-size:24px; font-weight:800; color:#fff; border:none; border-radius:12px;
+  background:rgba(40,38,39,.85); border:1.5px solid rgba(255,255,255,.25);
+  cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:manipulation;
+}
+.pad button:hover{ background:rgba(60,57,58,.92); }
+.pad button:active{ background:var(--gl-red); }
+.pad .up{ grid-column:2; grid-row:1; }
+.pad .left{ grid-column:1; grid-row:2; }
+.pad .down{ grid-column:2; grid-row:2; }
+.pad .right{ grid-column:3; grid-row:2; }
+.touch-hint{ pointer-events:none; color:#fff; font-size:11px; font-weight:700; opacity:.75;
+  background:rgba(0,0,0,.45); padding:5px 10px; border-radius:6px; align-self:flex-end; margin-bottom:6px; max-width:160px; text-align:right; }
+
+/* prehoden opozorilni napis na 3D pogledu (npr. NEVARNO) */
+#overlayMsg{
+  position:absolute; left:50%; top:62%; transform:translateX(-50%);
+  background:rgba(178,31,35,.92); color:#fff; font-weight:800; letter-spacing:.5px;
+  padding:9px 16px; border-radius:8px; font-size:15px; border:2px solid #fff;
+  opacity:0; transition:opacity .2s; pointer-events:none; text-align:center;
+}
+#overlayMsg.show{ opacity:1; }
+
+/* responsivnost: navpični stack */
+@media(max-width:820px){
+  #app{ flex-direction:column; }
+  #viewport{ flex:none; height:48vh; }
+  #dashboard{ flex:1 1 auto; max-width:none; min-width:0;
+    border-left:none; border-top:5px solid var(--gl-red); }
+}
+
+.lang4{ display:inline-flex; gap:2px; margin-left:8px; border:1.5px solid var(--gl-gray-light); border-radius:8px; overflow:hidden; flex:none; }
+.lang4 button{ font:700 11px var(--font); border:0; background:#fff; color:var(--gl-gray); padding:4px 9px; cursor:pointer; }
+.lang4 button.on{ background:var(--gl-red); color:#fff; }
+</style>
+</head>
+<body>
+
+<!-- =========================== IGRALNI ZASLON ============================ -->
+<div id="app" aria-hidden="false">
+  <!-- LEVO: 3D viewport (~70 %) -->
+  <div id="viewport">
+    <canvas id="scene" aria-label="3D pogled goreče stavbe"></canvas>
+
+    <!-- HUD: čas, točke, scenarij, uspešne odločitve -->
+    <div id="hud" aria-hidden="true">
+      <div class="hud-chip chip-time" id="hudTimeChip"><span class="lab" data-i18n4="hudTime">ČAS</span><span class="val" id="hudTime">60</span></div>
+      <div class="hud-chip chip-score"><span class="lab" data-i18n4="hudScore">TOČKE</span><span class="val" id="hudScore">0</span></div>
+      <div class="hud-chip"><span class="lab" data-i18n4="hudRoom">SCENARIJ</span><span class="val" id="hudRoom">1</span></div>
+      <div class="hud-chip"><span class="lab" data-i18n4="hudSolved">REŠENO</span><span class="val" id="hudSolved">0</span></div>
+    </div>
+
+    <!-- prehodni opozorilni napis -->
+    <div id="overlayMsg" role="status" aria-live="assertive"></div>
+
+    <!-- smerne tipke na zaslonu (vedno vidne – miška ali dotik) -->
+    <div id="touch">
+      <div class="pad">
+        <button class="up"    data-move="fwd"  aria-label="Naprej">▲</button>
+        <button class="left"  data-move="turnL" aria-label="Obrni levo">◀</button>
+        <button class="down"  data-move="back" aria-label="Nazaj">▼</button>
+        <button class="right" data-move="turnR" aria-label="Obrni desno">▶</button>
+      </div>
+      <div class="touch-hint" data-i18n4="touchHint">Drsi po pogledu za obračanje</div>
+    </div>
+  </div>
+
+  <!-- DESNO: stalni kvizni dashboard (~30 %) -->
+  <aside id="dashboard" aria-label="Kvizni dashboard">
+    <div class="brandbar">
+      <img class="brand-logo" src="images/gaslab-logo_11.png" alt="GasLab logo">
+      <span class="brand-name"><span class="g">Gas</span><span class="l">Lab</span></span>
+      <span class="brand-tag" data-i18n4-html="tagPrev">Požarna<br>preventiva</span><div class="lang4"><button data-lang="sl" class="on">SL</button><button data-lang="en">EN</button></div>
+    </div>
+
+    <!-- HUD podatki v dashboardu -->
+    <div class="dash-stats">
+      <div class="stat s-time"><span class="lab" data-i18n4="dTime">Čas (s)</span><span class="val" id="dTime">60</span></div>
+      <div class="stat s-score"><span class="lab" data-i18n4="dScore">Točke</span><span class="val" id="dScore">0</span></div>
+      <div class="stat"><span class="lab" data-i18n4="dRoom">Scenarij</span><span class="val" id="dRoom">1</span></div>
+      <div class="stat"><span class="lab" data-i18n4="dSolved">Uspešno rešeno</span><span class="val" id="dSolved">0</span></div>
+    </div>
+
+    <!-- Situacija + vprašanje -->
+    <div class="situation">
+      <div class="sit-head">
+        <span id="scNumber">SCENARIJ 1</span>
+        <span id="doorBadge">PRIPRAVLJEN</span>
+      </div>
+      <h2 id="scTitle">Poišči vrata za izhod</h2>
+      <p id="scDesc">Premikaj se po stavbi in se približaj vratom (aluminij, PVC ali les). Ob njih se gibanje in pogled zakleneta ter se pojavi vprašanje o pravilni evakuaciji.</p>
+      <p id="scQuestion">Sledi zelenim oznakam IZHOD na stenah do prvih vrat.</p>
+    </div>
+
+    <!-- Odgovori (pravi <button> elementi za dostopnost) -->
+    <div id="answers" role="group" aria-label="Možni odgovori"></div>
+
+    <!-- Feedback območje (dostopno) -->
+    <div id="feedback" class="neutral" role="status" aria-live="polite">
+      <div class="fb-head">Navodilo</div>
+      <div id="fbBody">Izberi najvarnejšo odločitev.</div>
+    </div>
+
+    <!-- Navodila za kontrole -->
+    <div class="controls-help">
+      <h3 data-i18n4="controlsHead">Kontrole</h3>
+      <ul id="controlsList" data-i18n4-html="controlsList">
+        <li>Smerne tipke ▲◀▼▶ na zaslonu – gibanje</li>
+        <li>Drsi z miško ali prstom po pogledu – obračanje</li>
+        <li>Klikni/tapni odgovor v dashboardu</li>
+      </ul>
+      <div class="dash-tools">
+        <button class="tool-btn" id="soundBtn" aria-pressed="true">Zvok: VKLOPLJEN</button>
+        
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- ============================ ZAČETNI ZASLON =========================== -->
+<div id="startScreen" class="screen">
+  <div class="panel">
+    <div class="brandbar">
+      <img class="brand-logo brand-logo-large" src="images/gaslab-logo_11.png" alt="GasLab logo">
+      <span class="brand-name" style="font-size:24px"><span class="g">Gas</span><span class="l">Lab</span></span>
+      <span class="brand-tag" data-i18n4-html="tagCenter">Turistični center<br>za požarno preventivo</span><div class="lang4"><button data-lang="sl" class="on">SL</button><button data-lang="en">EN</button></div>
+    </div>
+
+    <h1 data-i18n4-html="startTitle">Evakuacija iz <span class="accent">goreče stavbe</span></h1>
+    <p class="subtitle" data-i18n4="startSub">3D doživetje + kviz požarne varnosti</p>
+
+    <p data-i18n4-html="startIntro">Stavba gori. Imaš <strong>60 sekund</strong>, da se prebiješ skozi zadimljene hodnike, slediš
+    zelenim oznakam <strong>IZHOD</strong> na stenah in se pri vsakih vratih pravilno odločiš.
+    Vsaka pravilna odločitev te približa varnosti. Čas se ustavi, ko odgovarjaš.</p>
+
+    <div class="info-grid">
+      <div class="info-card">
+        <h4 data-i18n4="cardGoalH">Cilj</h4>
+        <ul data-i18n4-html="cardGoalL">
+          <li>Poišči vrata in odgovori na vprašanje.</li>
+          <li>Sledi zelenim oznakam IZHOD na stenah.</li>
+          <li>Izogibaj se vročim/nevarnim izhodom.</li>
+          <li>Reši čim več scenarijev v 60 s.</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4 data-i18n4="cardCtrlH">Kontrole</h4>
+        <ul data-i18n4-html="cardCtrlL">
+          <li>Smerne tipke <strong>▲◀▼▶</strong> na zaslonu</li>
+          <li>Drsi z miško ali prstom po pogledu – obračanje</li>
+          <li>Klikni/tapni odgovor v desnem panelu</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4 data-i18n4="cardScoreH">Točkovanje</h4>
+        <ul data-i18n4-html="cardScoreL">
+          <li>Pravilen odgovor: <strong>+10</strong></li>
+          <li>Napačen odgovor: <strong>−10</strong></li>
+          <li>Beleži se število rešenih scenarijev.</li>
+          <li>Rdeča vrata ostanejo, dokler ne izbereš pravilno.</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4 data-i18n4="cardStateH">Označbe stanja</h4>
+        <ul data-i18n4-html="cardStateL">
+          <li><strong>AKTIVNO</strong> – vprašanje pri vratih</li>
+          <li>Rdeča + <strong>NAPAČNO</strong> – napaka</li>
+          <li>Zelena + <strong>VARNO</strong> – rešeno</li>
+          <li>Barva ni edini znak – vedno je napis.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="notice">
+      <span>ℹ️</span>
+      <div data-i18n4-html="notice"><strong>Pomembno:</strong> igra ne vsebuje orožja, sovražnikov ali nasilja.
+      Gre za miren, izobraževalni simulator pravilne evakuacije ob požaru.</div>
+    </div>
+
+    <button class="cta" id="startBtn" data-i18n4="startBtn">ZAČNI EVAKUACIJO</button>
+  </div>
+</div>
+
+<!-- ============================= KONČNI ZASLON =========================== -->
+<div id="endScreen" class="screen hidden">
+  <div class="panel">
+    <div class="brandbar">
+      <img class="brand-logo brand-logo-end" src="images/gaslab-logo_11.png" alt="GasLab logo">
+      <span class="brand-name" style="font-size:22px"><span class="g">Gas</span><span class="l">Lab</span></span>
+    </div>
+
+    <h1 id="endTitle">Čas je <span class="accent">potekel</span></h1>
+    <p class="subtitle" id="endSub">Rezultat evakuacije</p>
+
+    <div class="result-big">
+      <div class="result-card green"><span class="lab" data-i18n4="resTocke">Točke</span><span class="num" id="endScore">0</span></div>
+      <div class="result-card"><span class="lab" data-i18n4="resSolved">Rešeni scenariji</span><span class="num" id="endSolved">0</span></div>
+    </div>
+
+    <div class="summary-box">
+      <h4 data-i18n4="sumHead">Povzetek pravil evakuacije</h4>
+      <ul data-i18n4-html="sumList">
+        <li>Uporabi <strong>stopnice</strong>, nikoli dvigala.</li>
+        <li>Preveri vrata – izberi <strong>hladna</strong>, ne odpiraj vročih.</li>
+        <li>Skozi dim se gibaj <strong>nizko pri tleh</strong>.</li>
+        <li>Sledi <strong>zelenim oznakam IZHOD</strong> in poišči alternativno pot.</li>
+        <li>Ne vračaj se po osebne stvari, izogibaj se iskrečim kablom.</li>
+        <li>Ko si zunaj, <strong>ostani zunaj</strong> in pokliči 112.</li>
+      </ul>
+    </div>
+
+    
+  </div>
+</div>
+
+<script>
+"use strict";
+const I18N4 = {"sl": {"scenarioWord": "SCENARIJ", "answerPrompt": "ODGOVORI NA VPRAŠANJE", "badgePending": "PRIPRAVLJEN", "badgeActive": "AKTIVNO", "badgeSafe": "VARNO", "badgeWrong": "NAPAČNO", "badgeNext": "NADALJUJ", "fbGuide": "Navodilo", "fbGuideBody": "Izberi najvarnejšo odločitev.", "fbCorrect": "Pravilno!", "fbWrong": "Napačno!", "firstTitle": "Poišči vrata za izhod", "firstDesc": "Premikaj se po stavbi in se približaj vratom (aluminij, PVC ali les). Ob njih se gibanje in pogled zakleneta ter se pojavi vprašanje o pravilni evakuaciji.", "firstQuestion": "Sledi zelenim oznakam IZHOD na stenah do prvih vrat.", "nextTitle": "Poišči naslednja vrata", "nextDesc": "Sledi zelenim oznakam IZHOD na stenah do naslednjih vrat.", "nextQuestion": "Premikaj se naprej proti označeni evakuacijski poti.", "soundOn": "Zvok: VKLOPLJEN", "soundOff": "Zvok: IZKLOPLJEN", "restart": "Znova", "overlayDanger": "NEVARNO – vroča vrata, ne hodi sem!", "endEscaped": "Uspešno si <span class=\"accent\">pobegnil!</span>", "endTimeout": "Čas je <span class=\"accent\">potekel</span>", "endSubEscaped": "Prišel si iz goreče stavbe na varno", "endSubTimeout": "Rezultat evakuacije", "hudTime": "ČAS", "hudScore": "TOČKE", "hudRoom": "SCENARIJ", "hudSolved": "REŠENO", "dTime": "Čas (s)", "dScore": "Točke", "dRoom": "Scenarij", "dSolved": "Uspešno rešeno", "tagPrev": "Požarna<br>preventiva", "tagCenter": "Turistični center<br>za požarno preventivo", "touchHint": "Drsi po pogledu za obračanje", "controlsHead": "Kontrole", "controlsList": "<li>Smerne tipke ▲◀▼▶ na zaslonu – gibanje</li><li>Drsi z miško ali prstom po pogledu – obračanje</li><li>Klikni/tapni odgovor v dashboardu</li>", "startTitle": "Evakuacija iz <span class=\"accent\">goreče stavbe</span>", "startSub": "3D doživetje + kviz požarne varnosti", "startIntro": "Stavba gori. Imaš <strong>60 sekund</strong>, da se prebiješ skozi zadimljene hodnike, slediš zelenim oznakam <strong>IZHOD</strong> na stenah in se pri vsakih vratih pravilno odločiš. Vsaka pravilna odločitev te približa varnosti. Čas se ustavi, ko odgovarjaš.", "cardGoalH": "Cilj", "cardGoalL": "<li>Poišči vrata in odgovori na vprašanje.</li><li>Sledi zelenim oznakam IZHOD na stenah.</li><li>Izogibaj se vročim/nevarnim izhodom.</li><li>Reši čim več scenarijev v 60 s.</li>", "cardCtrlH": "Kontrole", "cardCtrlL": "<li>Smerne tipke <strong>▲◀▼▶</strong> na zaslonu</li><li>Drsi z miško ali prstom po pogledu – obračanje</li><li>Klikni/tapni odgovor v desnem panelu</li>", "cardScoreH": "Točkovanje", "cardScoreL": "<li>Pravilen odgovor: <strong>+10</strong></li><li>Napačen odgovor: <strong>−10</strong></li><li>Beleži se število rešenih scenarijev.</li><li>Rdeča vrata ostanejo, dokler ne izbereš pravilno.</li>", "cardStateH": "Označbe stanja", "cardStateL": "<li><strong>AKTIVNO</strong> – vprašanje pri vratih</li><li>Rdeča + <strong>NAPAČNO</strong> – napaka</li><li>Zelena + <strong>VARNO</strong> – rešeno</li><li>Barva ni edini znak – vedno je napis.</li>", "notice": "<strong>Pomembno:</strong> igra ne vsebuje orožja, sovražnikov ali nasilja. Gre za miren, izobraževalni simulator pravilne evakuacije ob požaru.", "startBtn": "ZAČNI EVAKUACIJO", "resTocke": "Točke", "resSolved": "Rešeni scenariji", "sumHead": "Povzetek pravil evakuacije", "sumList": "<li>Uporabi <strong>stopnice</strong>, nikoli dvigala.</li><li>Preveri vrata – izberi <strong>hladna</strong>, ne odpiraj vročih.</li><li>Skozi dim se gibaj <strong>nizko pri tleh</strong>.</li><li>Sledi <strong>zelenim oznakam IZHOD</strong> in poišči alternativno pot.</li><li>Ne vračaj se po osebne stvari, izogibaj se iskrečim kablom.</li><li>Ko si zunaj, <strong>ostani zunaj</strong> in pokliči 112.</li>", "replayBtn": "IGRAJ ZNOVA"}, "en": {"scenarioWord": "SCENARIO", "answerPrompt": "ANSWER THE QUESTION", "badgePending": "READY", "badgeActive": "ACTIVE", "badgeSafe": "SAFE", "badgeWrong": "WRONG", "badgeNext": "CONTINUE", "fbGuide": "Instruction", "fbGuideBody": "Choose the safest decision.", "fbCorrect": "Correct!", "fbWrong": "Wrong!", "firstTitle": "Find the exit door", "firstDesc": "Move through the building and approach a door (aluminium, PVC or wood). Beside it, movement and view lock and a question about correct evacuation appears.", "firstQuestion": "Follow the green EXIT signs on the walls to the first door.", "nextTitle": "Find the next door", "nextDesc": "Follow the green EXIT signs on the walls to the next door.", "nextQuestion": "Keep moving forward along the marked evacuation route.", "soundOn": "Sound: ON", "soundOff": "Sound: OFF", "restart": "Restart", "overlayDanger": "DANGER – hot door, don't go here!", "endEscaped": "You <span class=\"accent\">escaped!</span>", "endTimeout": "Time is <span class=\"accent\">up</span>", "endSubEscaped": "You made it out of the burning building safely", "endSubTimeout": "Evacuation result", "hudTime": "TIME", "hudScore": "POINTS", "hudRoom": "SCENARIO", "hudSolved": "SOLVED", "dTime": "Time (s)", "dScore": "Points", "dRoom": "Scenario", "dSolved": "Solved", "tagPrev": "Fire<br>prevention", "tagCenter": "Tourist centre<br>for fire prevention", "touchHint": "Drag across the view to turn", "controlsHead": "Controls", "controlsList": "<li>On-screen arrow keys ▲◀▼▶ – movement</li><li>Drag with mouse or finger across the view – turning</li><li>Click/tap an answer in the dashboard</li>", "startTitle": "Evacuation from a <span class=\"accent\">burning building</span>", "startSub": "3D experience + fire-safety quiz", "startIntro": "The building is on fire. You have <strong>60 seconds</strong> to make it through smoke-filled corridors, follow the green <strong>EXIT</strong> signs on the walls and decide correctly at every door. Every correct decision brings you closer to safety. Time stops while you answer.", "cardGoalH": "Goal", "cardGoalL": "<li>Find a door and answer the question.</li><li>Follow the green EXIT signs on the walls.</li><li>Avoid hot / dangerous exits.</li><li>Solve as many scenarios as possible in 60 s.</li>", "cardCtrlH": "Controls", "cardCtrlL": "<li>On-screen arrow keys <strong>▲◀▼▶</strong></li><li>Drag with mouse or finger across the view – turning</li><li>Click/tap an answer in the right panel</li>", "cardScoreH": "Scoring", "cardScoreL": "<li>Correct answer: <strong>+10</strong></li><li>Wrong answer: <strong>−10</strong></li><li>The number of solved scenarios is tracked.</li><li>Red doors remain until you choose correctly.</li>", "cardStateH": "State labels", "cardStateL": "<li><strong>ACTIVE</strong> – question at the door</li><li>Red + <strong>WRONG</strong> – mistake</li><li>Green + <strong>SAFE</strong> – solved</li><li>Colour is not the only cue – there is always a label.</li>", "notice": "<strong>Important:</strong> the game contains no weapons, enemies or violence. It is a calm, educational simulator of correct evacuation during a fire.", "startBtn": "START EVACUATION", "resTocke": "Points", "resSolved": "Solved scenarios", "sumHead": "Evacuation rules summary", "sumList": "<li>Use the <strong>stairs</strong>, never the elevator.</li><li>Check doors – choose <strong>cool</strong> ones, don't open hot ones.</li><li>In smoke move <strong>low to the ground</strong>.</li><li>Follow the <strong>green EXIT signs</strong> and find an alternative route.</li><li>Don't go back for personal items; avoid sparking cables.</li><li>Once outside, <strong>stay outside</strong> and call 112.</li>", "replayBtn": "PLAY AGAIN"}};
+let LANG = (new URLSearchParams(location.search).get('lang')==='en') ? 'en' : 'sl';
+function T(k){ return (I18N4[LANG] && I18N4[LANG][k]!=null) ? I18N4[LANG][k] : k; }
+function L(sc){ return sc[LANG] || sc.sl; }
+function applyLang4(){
+  document.documentElement.lang=LANG;
+  document.querySelectorAll('[data-i18n4]').forEach(function(el){ var v=I18N4[LANG][el.dataset.i18n4]; if(v!=null) el.textContent=v; });
+  document.querySelectorAll('[data-i18n4-html]').forEach(function(el){ var v=I18N4[LANG][el.dataset.i18n4Html]; if(v!=null) el.innerHTML=v; });
+  document.querySelectorAll('.lang4 button').forEach(function(b){ b.classList.toggle('on', b.dataset.lang===LANG); });
+  var sb=document.getElementById('soundBtn');
+  if(sb){ var on=(typeof Audio!=='undefined'&&Audio.isEnabled)?Audio.isEnabled():(sb.getAttribute('aria-pressed')!=='false'); sb.textContent= on?T('soundOn'):T('soundOff'); }
+  relocalizeSituation();
+}
+function relocalizeSituation(){
+  if(typeof Game==='undefined'||typeof UI==='undefined') return;
+  if(Game.quizActive && Game.currentDoor){ UI.showQuiz(Game.currentDoor); }
+  else if(Game.state==='playing'){ UI.resetSituation(); }
+  else if(UI.setFirstTexts){ UI.setFirstTexts(); }
+}
+document.addEventListener('click', function(e){
+  var b=e.target.closest ? e.target.closest('.lang4 button') : null; if(!b) return;
+  LANG=b.dataset.lang; applyLang4();
+});
+
+/* =========================================================================
+   EVAKUACIJA IZ GOREČE STAVBE – samostojna HTML5 igra (raycasting + kviz)
+   Brez zunanjih knjižnic, slik, zvokov in fontov. Vse v eni datoteki.
+   Moduli: Scenariji • Audio • Level • Raycaster • Player/Input • Game • UI
+   ========================================================================= */
+
+/* ----------------------------- 1. SCENARIJI ------------------------------ */
+/* Vsaj 15 scenarijev pravilne evakuacije. Pravilni odgovor je v podatkih,
+   vrstni red odgovorov pa se ob prikazu naključno premeša (correct ni fiksen). */
+const SCENARIOS = [
+  {
+    "id": 1,
+    "correctIndex": 0,
+    "sl": {
+      "title": "Dvigalo ali stopnice?",
+      "doorLabel": "STOPNIŠČE",
+      "description": "Alarm zavija, dim se širi po hodniku. Pred tabo sta dvigalo in stopnišče.",
+      "question": "Kako se boš evakuiral?",
+      "choices": [
+        "Po stopnicah navzdol",
+        "Z dvigalom navzdol",
+        "Počakam pri dvigalu na pomoč"
+      ],
+      "feedbackCorrect": "Pravilno! Med požarom vedno uporabi stopnice. Dvigalo se lahko ustavi med nadstropji ali odpre v ogenj.",
+      "feedbackWrong": "Napačno! Dvigala med požarom nikoli ne uporabljaj – pojdi po stopnicah."
+    },
+    "en": {
+      "title": "Elevator or stairs?",
+      "doorLabel": "STAIRWELL",
+      "description": "The alarm is wailing and smoke spreads down the corridor. Ahead of you are an elevator and a stairwell.",
+      "question": "How will you evacuate?",
+      "choices": [
+        "Down the stairs",
+        "Down in the elevator",
+        "Wait by the elevator for help"
+      ],
+      "feedbackCorrect": "Correct! During a fire always use the stairs. An elevator can stop between floors or open into the fire.",
+      "feedbackWrong": "Wrong! Never use an elevator during a fire — take the stairs."
+    }
+  },
+  {
+    "id": 2,
+    "correctIndex": 1,
+    "sl": {
+      "title": "Vroča vrata",
+      "doorLabel": "VROČA VRATA",
+      "description": "Pred tabo so zaprta vrata. Kljuka in površina sta na otip vroči.",
+      "question": "Kaj storiš?",
+      "choices": [
+        "Odprem vrata in grem skozi",
+        "Vrat ne odpiram in poiščem drugo pot",
+        "Hitro odprem in stečem skozi dim"
+      ],
+      "feedbackCorrect": "Pravilno! Vroča vrata pomenijo ogenj na drugi strani. Ne odpiraj jih in poišči drugo pot.",
+      "feedbackWrong": "Napačno! Vročih vrat ne odpiraj – odprtje bi povzročilo nenaden vdor ognja in dima."
+    },
+    "en": {
+      "title": "Hot door",
+      "doorLabel": "HOT DOOR",
+      "description": "A closed door is in front of you. The handle and surface feel hot to the touch.",
+      "question": "What do you do?",
+      "choices": [
+        "Open the door and go through",
+        "Don't open it and find another route",
+        "Quickly open and run through the smoke"
+      ],
+      "feedbackCorrect": "Correct! A hot door means fire on the other side. Don't open it and find another route.",
+      "feedbackWrong": "Wrong! Don't open a hot door — opening it would cause a sudden inrush of fire and smoke."
+    }
+  },
+  {
+    "id": 3,
+    "correctIndex": 0,
+    "sl": {
+      "title": "Preveri vrata",
+      "doorLabel": "NEZNANA VRATA",
+      "description": "Prišel si do vrat. Ne veš, kaj je na drugi strani.",
+      "question": "Kako preveriš, ali so varna?",
+      "choices": [
+        "S hrbtom dlani otipam vrata in kljuko",
+        "Takoj jih na široko odprem",
+        "Brcnem vrata"
+      ],
+      "feedbackCorrect": "Pravilno! S hrbtom dlani previdno preveri toploto vrat. Hladna vrata so verjetno varnejša.",
+      "feedbackWrong": "Napačno! Vrat ne odpiraj brez preverjanja – najprej otipaj, ali so vroča."
+    },
+    "en": {
+      "title": "Check the door",
+      "doorLabel": "UNKNOWN DOOR",
+      "description": "You've reached a door. You don't know what's on the other side.",
+      "question": "How do you check if it's safe?",
+      "choices": [
+        "Feel the door and handle with the back of my hand",
+        "Open it wide immediately",
+        "Kick the door open"
+      ],
+      "feedbackCorrect": "Correct! Use the back of your hand to carefully check the door's heat. A cool door is probably safer.",
+      "feedbackWrong": "Wrong! Don't open a door without checking — first feel whether it's hot."
+    }
+  },
+  {
+    "id": 4,
+    "correctIndex": 0,
+    "sl": {
+      "title": "Gost dim",
+      "doorLabel": "ZADIMLJEN HODNIK",
+      "description": "Hodnik je poln gostega dima, ki ti jemlje vid in dih.",
+      "question": "Kako se premikaš skozi dim?",
+      "choices": [
+        "Sklonjen, nizko pri tleh",
+        "Vzravnan, čim hitreje",
+        "Tečem s pokončno glavo"
+      ],
+      "feedbackCorrect": "Pravilno! Pri tleh je manj dima in več kisika. Gibaj se nizko, sklonjen ali plazi.",
+      "feedbackWrong": "Napačno! Dim in vroči plini se dvigajo – gibaj se nizko pri tleh."
+    },
+    "en": {
+      "title": "Thick smoke",
+      "doorLabel": "SMOKE-FILLED HALL",
+      "description": "The corridor is full of thick smoke that robs your sight and breath.",
+      "question": "How do you move through the smoke?",
+      "choices": [
+        "Crouched, low to the ground",
+        "Upright, as fast as possible",
+        "Run with my head held high"
+      ],
+      "feedbackCorrect": "Correct! There is less smoke and more oxygen near the floor. Move low, crouched or crawling.",
+      "feedbackWrong": "Wrong! Smoke and hot gases rise — move low to the ground."
+    }
+  },
+  {
+    "id": 5,
+    "correctIndex": 0,
+    "sl": {
+      "title": "Zeleni znaki",
+      "doorLabel": "IZHOD V SILI",
+      "description": "Na križišču vidiš zelene table z napisom IZHOD in puščico.",
+      "question": "Čemu slediš?",
+      "choices": [
+        "Zelenim oznakam za izhod v sili",
+        "Svojemu občutku v nasprotno smer",
+        "Najbližjemu oknu v nadstropju"
+      ],
+      "feedbackCorrect": "Pravilno! Zelene oznake vodijo po varni evakuacijski poti. Sledi jim do izhoda.",
+      "feedbackWrong": "Napačno! Sledi zelenim oznakam IZHOD – vodijo te po najvarnejši poti ven."
+    },
+    "en": {
+      "title": "Green signs",
+      "doorLabel": "EMERGENCY EXIT",
+      "description": "At a junction you see green signs reading EXIT with an arrow.",
+      "question": "What do you follow?",
+      "choices": [
+        "The green emergency-exit signs",
+        "My gut feeling in the opposite direction",
+        "The nearest window on the floor"
+      ],
+      "feedbackCorrect": "Correct! Green signs lead along the safe evacuation route. Follow them to the exit.",
+      "feedbackWrong": "Wrong! Follow the green EXIT signs — they lead you out by the safest route."
+    }
+  },
+  {
+    "id": 6,
+    "correctIndex": 0,
+    "sl": {
+      "title": "Zaprta pot",
+      "doorLabel": "ALTERNATIVNA POT",
+      "description": "Tvoja običajna pot je zaprta z ognjem in dimom.",
+      "question": "Kaj narediš?",
+      "choices": [
+        "Poiščem alternativno označeno pot",
+        "Z vso silo se prebijem skozi ogenj",
+        "Obstanem in čakam tam"
+      ],
+      "feedbackCorrect": "Pravilno! Če je glavna pot blokirana, poišči drugo, alternativno označeno pot.",
+      "feedbackWrong": "Napačno! Skozi ogenj se ne prebijaj – poišči alternativno, varnejšo pot."
+    },
+    "en": {
+      "title": "Blocked route",
+      "doorLabel": "ALTERNATE ROUTE",
+      "description": "Your usual route is blocked by fire and smoke.",
+      "question": "What do you do?",
+      "choices": [
+        "Find an alternative marked route",
+        "Force my way through the fire",
+        "Stop and wait there"
+      ],
+      "feedbackCorrect": "Correct! If the main route is blocked, find another, alternative marked route.",
+      "feedbackWrong": "Wrong! Don't force through fire — find an alternative, safer route."
+    }
+  },
+  {
+    "id": 7,
+    "correctIndex": 0,
+    "sl": {
+      "title": "Osebne stvari",
+      "doorLabel": "PISARNA",
+      "description": "Spomniš se, da si v pisarni pustil telefon in torbo.",
+      "question": "Kaj storiš?",
+      "choices": [
+        "Nadaljujem evakuacijo brez stvari",
+        "Vrnem se po telefon in torbo",
+        "Vrnem se samo po denarnico"
+      ],
+      "feedbackCorrect": "Pravilno! Po osebne stvari se nikoli ne vračaj. Življenje je pomembnejše od predmetov.",
+      "feedbackWrong": "Napačno! Vračanje po stvari te lahko stane življenja – nadaljuj brez njih."
+    },
+    "en": {
+      "title": "Personal belongings",
+      "doorLabel": "OFFICE",
+      "description": "You remember you left your phone and bag in the office.",
+      "question": "What do you do?",
+      "choices": [
+        "Continue evacuating without the items",
+        "Go back for the phone and bag",
+        "Go back just for the wallet"
+      ],
+      "feedbackCorrect": "Correct! Never go back for personal belongings. Your life matters more than objects.",
+      "feedbackWrong": "Wrong! Going back for things can cost you your life — continue without them."
+    }
+  },
+  {
+    "id": 8,
+    "correctIndex": 0,
+    "sl": {
+      "title": "Iskreči kabli",
+      "doorLabel": "ELEKTRO OMARA",
+      "description": "Ob steni opaziš poškodovane električne kable, ki iskrijo.",
+      "question": "Kako ravnaš?",
+      "choices": [
+        "Izognem se jim in se jih ne dotikam",
+        "Odmaknem jih z roko",
+        "Polijem jih z vodo"
+      ],
+      "feedbackCorrect": "Pravilno! Iskrečim in poškodovanim kablom se izogni – nevarnost udara in vžiga.",
+      "feedbackWrong": "Napačno! Poškodovanih kablov se ne dotikaj in jih ne polivaj z vodo – izogni se jim."
+    },
+    "en": {
+      "title": "Sparking cables",
+      "doorLabel": "ELECTRICAL PANEL",
+      "description": "Along the wall you notice damaged electrical cables that are sparking.",
+      "question": "How do you act?",
+      "choices": [
+        "Avoid them and don't touch them",
+        "Move them aside with my hand",
+        "Pour water on them"
+      ],
+      "feedbackCorrect": "Correct! Avoid sparking and damaged cables — risk of shock and ignition.",
+      "feedbackWrong": "Wrong! Don't touch damaged cables or pour water on them — avoid them."
+    }
+  },
+  {
+    "id": 9,
+    "correctIndex": 0,
+    "sl": {
+      "title": "Po izhodu",
+      "doorLabel": "ZBORNO MESTO",
+      "description": "Uspešno si prišel iz stavbe na zborno mesto.",
+      "question": "Kaj narediš zdaj?",
+      "choices": [
+        "Ostanem zunaj na zbornem mestu",
+        "Stečem nazaj po prijatelja",
+        "Grem nazaj pogledat ogenj"
+      ],
+      "feedbackCorrect": "Pravilno! Ko si zunaj, ostani zunaj. Pogrešane javi gasilcem in se ne vračaj.",
+      "feedbackWrong": "Napačno! V gorečo stavbo se nikoli ne vračaj – ostani zunaj in obvesti gasilce."
+    },
+    "en": {
+      "title": "After the exit",
+      "doorLabel": "ASSEMBLY POINT",
+      "description": "You've successfully left the building and reached the assembly point.",
+      "question": "What do you do now?",
+      "choices": [
+        "Stay outside at the assembly point",
+        "Run back in for a friend",
+        "Go back to look at the fire"
+      ],
+      "feedbackCorrect": "Correct! Once you're out, stay out. Report missing people to the firefighters and don't go back.",
+      "feedbackWrong": "Wrong! Never go back into a burning building — stay outside and inform the firefighters."
+    }
+  },
+  {
+    "id": 10,
+    "correctIndex": 0,
+    "sl": {
+      "title": "Vrata za seboj",
+      "doorLabel": "GOREČA SOBA",
+      "description": "Zapuščaš sobo, v kateri gori.",
+      "question": "Kako ravnaš z vrati?",
+      "choices": [
+        "Za seboj zaprem vrata (ne zaklenem)",
+        "Pustim vrata na stežaj odprta",
+        "Zaklenem in vržem ključ"
+      ],
+      "feedbackCorrect": "Pravilno! Zaprta vrata upočasnijo širjenje ognja in dima. Ne zaklepaj jih.",
+      "feedbackWrong": "Napačno! Vrata za seboj zapri, da upočasniš ogenj – a jih ne zaklepaj."
+    },
+    "en": {
+      "title": "Door behind you",
+      "doorLabel": "BURNING ROOM",
+      "description": "You're leaving a room that's on fire.",
+      "question": "How do you handle the door?",
+      "choices": [
+        "Close the door behind me (don't lock it)",
+        "Leave the door wide open",
+        "Lock it and throw away the key"
+      ],
+      "feedbackCorrect": "Correct! A closed door slows the spread of fire and smoke. Don't lock it.",
+      "feedbackWrong": "Wrong! Close the door behind you to slow the fire — but don't lock it."
+    }
+  },
+  {
+    "id": 11,
+    "correctIndex": 0,
+    "sl": {
+      "title": "Ujet v sobi",
+      "doorLabel": "OKNO",
+      "description": "Ne moreš več ven, dim je povsod. Ostal si v sobi z oknom.",
+      "question": "Kaj je najbolje?",
+      "choices": [
+        "Zatesnim špranje pod vrati in javim položaj skozi okno",
+        "Skočim skozi okno z višine",
+        "Odprem vrata v zadimljen hodnik"
+      ],
+      "feedbackCorrect": "Pravilno! Zatesni špranje pod vrati, ostani nizko in opozori nase skozi okno.",
+      "feedbackWrong": "Napačno! Ne skači z višine in ne odpiraj vrat v dim – zatesni vrata in javi položaj."
+    },
+    "en": {
+      "title": "Trapped in a room",
+      "doorLabel": "WINDOW",
+      "description": "You can't get out anymore, smoke is everywhere. You're stuck in a room with a window.",
+      "question": "What's best?",
+      "choices": [
+        "Seal the gaps under the door and signal through the window",
+        "Jump out the window from a height",
+        "Open the door into the smoky corridor"
+      ],
+      "feedbackCorrect": "Correct! Seal the gaps under the door, stay low and signal for help through the window.",
+      "feedbackWrong": "Wrong! Don't jump from a height and don't open the door into smoke — seal the door and signal your position."
+    }
+  },
+  {
+    "id": 12,
+    "correctIndex": 0,
+    "sl": {
+      "title": "Goreča obleka",
+      "doorLabel": "DELAVNICA",
+      "description": "Iskra ti je zanetila rokav – obleka je začela goreti.",
+      "question": "Kako ukrepaš?",
+      "choices": [
+        "Ustavim se, uležem in se valjam",
+        "Stečem, da ogenj ugasne",
+        "Maham z roko po zraku"
+      ],
+      "feedbackCorrect": "Pravilno! 'Ustavi se – uleži se – valjaj se.' Tek razpihuje ogenj, valjanje ga zaduši.",
+      "feedbackWrong": "Napačno! Tek razpihuje plamen. Ustavi se, uleži se in se valjaj."
+    },
+    "en": {
+      "title": "Clothes on fire",
+      "doorLabel": "WORKSHOP",
+      "description": "A spark set your sleeve alight — your clothes have started to burn.",
+      "question": "How do you react?",
+      "choices": [
+        "Stop, drop to the ground and roll",
+        "Run so the fire goes out",
+        "Wave my arm through the air"
+      ],
+      "feedbackCorrect": "Correct! 'Stop — drop — roll.' Running fans the fire, rolling smothers it.",
+      "feedbackWrong": "Wrong! Running fans the flame. Stop, drop and roll."
+    }
+  },
+  {
+    "id": 13,
+    "correctIndex": 0,
+    "sl": {
+      "title": "Klic na pomoč",
+      "doorLabel": "HODNIK",
+      "description": "Opaziš požar v zgodnji fazi in si na varnem.",
+      "question": "Katero številko pokličeš v Sloveniji?",
+      "choices": [
+        "112",
+        "555",
+        "Ne kličem, sam pogasim"
+      ],
+      "feedbackCorrect": "Pravilno! V Sloveniji za pomoč pokliči 112. Povej, kje gori in ali so ogroženi ljudje.",
+      "feedbackWrong": "Napačno! Klic v sili v Sloveniji je 112 – najprej poskrbi za varnost in pokliči pomoč."
+    },
+    "en": {
+      "title": "Calling for help",
+      "doorLabel": "CORRIDOR",
+      "description": "You spot a fire in its early stage and you're safe.",
+      "question": "Which number do you call in Slovenia?",
+      "choices": [
+        "112",
+        "555",
+        "I don't call, I'll put it out myself"
+      ],
+      "feedbackCorrect": "Correct! In Slovenia call 112 for help. Say where it's burning and whether people are in danger.",
+      "feedbackWrong": "Wrong! The emergency number in Slovenia is 112 — first ensure safety, then call for help."
+    }
+  },
+  {
+    "id": 14,
+    "correctIndex": 0,
+    "sl": {
+      "title": "Gneča na izhodu",
+      "doorLabel": "GLAVNI HODNIK",
+      "description": "Na evakuacijski poti je veliko ljudi, ki hitijo proti izhodu.",
+      "question": "Kako se vedeš?",
+      "choices": [
+        "Mirno in urejeno se premikam z drugimi",
+        "Prerivam se naprej čez ljudi",
+        "Obrnem se in tečem nazaj"
+      ],
+      "feedbackCorrect": "Pravilno! Ostani miren, ne prerivaj se. Urejena evakuacija je hitrejša in varnejša.",
+      "feedbackWrong": "Napačno! Prerivanje povzroča padce in zastoje – premikaj se mirno in urejeno."
+    },
+    "en": {
+      "title": "Crowd at the exit",
+      "doorLabel": "MAIN CORRIDOR",
+      "description": "There are many people on the evacuation route hurrying toward the exit.",
+      "question": "How do you behave?",
+      "choices": [
+        "Move calmly and orderly with the others",
+        "Push forward through people",
+        "Turn around and run back"
+      ],
+      "feedbackCorrect": "Correct! Stay calm, don't push. An orderly evacuation is faster and safer.",
+      "feedbackWrong": "Wrong! Pushing causes falls and blockages — move calmly and in order."
+    }
+  },
+  {
+    "id": 15,
+    "correctIndex": 0,
+    "sl": {
+      "title": "Skrivanje",
+      "doorLabel": "IZHOD",
+      "description": "Strah te je. Razmišljaš, da bi se skril pod mizo.",
+      "question": "Kaj je pravilno?",
+      "choices": [
+        "Nadaljujem proti označenemu izhodu",
+        "Skrijem se pod mizo in čakam",
+        "Skrijem se v omaro"
+      ],
+      "feedbackCorrect": "Pravilno! Ne skrivaj se. Po najkrajši označeni poti se umakni proti izhodu.",
+      "feedbackWrong": "Napačno! Skrivanje gasilcem oteži reševanje – pojdi proti označenemu izhodu."
+    },
+    "en": {
+      "title": "Hiding",
+      "doorLabel": "EXIT",
+      "description": "You're scared. You're thinking of hiding under a table.",
+      "question": "What is correct?",
+      "choices": [
+        "Continue toward the marked exit",
+        "Hide under the table and wait",
+        "Hide in a cupboard"
+      ],
+      "feedbackCorrect": "Correct! Don't hide. Move toward the exit by the shortest marked route.",
+      "feedbackWrong": "Wrong! Hiding makes rescue harder for firefighters — head toward the marked exit."
+    }
+  },
+  {
+    "id": 16,
+    "correctIndex": 0,
+    "sl": {
+      "title": "Zadimljeno stopnišče",
+      "doorLabel": "ZASILNO STOPNIŠČE",
+      "description": "Glavno stopnišče je polno gostega dima.",
+      "question": "Kaj storiš?",
+      "choices": [
+        "Poiščem drugo, zasilno stopnišče",
+        "Vseeno grem skozi gost dim",
+        "Uporabim dvigalo"
+      ],
+      "feedbackCorrect": "Pravilno! Če je eno stopnišče zadimljeno, poišči drugo zasilno stopnišče. Dvigala ne uporabljaj.",
+      "feedbackWrong": "Napačno! Ne hodi skozi gost dim in ne uporabljaj dvigala – poišči drugo zasilno stopnišče."
+    },
+    "en": {
+      "title": "Smoky stairwell",
+      "doorLabel": "EMERGENCY STAIRS",
+      "description": "The main stairwell is full of thick smoke.",
+      "question": "What do you do?",
+      "choices": [
+        "Find another, emergency stairwell",
+        "Go through the thick smoke anyway",
+        "Use the elevator"
+      ],
+      "feedbackCorrect": "Correct! If one stairwell is smoky, find another emergency stairwell. Don't use the elevator.",
+      "feedbackWrong": "Wrong! Don't go through thick smoke or use the elevator — find another emergency stairwell."
+    }
+  }
+];
+
+/* pomožno: Fisher-Yates premešanje */
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+  return arr;
+}
+
+/* ------------------------------- 2. AUDIO -------------------------------- */
+/* Web Audio API. Kontekst se ustvari šele po kliku uporabnika (Start). */
+const Audio = (()=> {
+  let ctx=null, master=null, enabled=true;
+
+  function ensure(){
+    if(ctx) return;
+    ctx = new (window.AudioContext||window.webkitAudioContext)();
+    master = ctx.createGain();
+    master.gain.value = enabled ? 0.9 : 0.0;
+    master.connect(ctx.destination);
+  }
+  function tone(freq, t0, dur, type, gainPeak){
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type=type||"sine"; o.frequency.setValueAtTime(freq,t0);
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(gainPeak||0.3,t0+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0+dur+0.02);
+  }
+  // kratek hrup (perkusivno) prek BiquadFilter – za naraven "trk" v vrata
+  function noiseBurst(t0, dur, freq, peak){
+    const sr=ctx.sampleRate, n=Math.max(1,Math.floor(sr*dur));
+    const buf=ctx.createBuffer(1,n,sr); const ch=buf.getChannelData(0);
+    for(let i=0;i<n;i++) ch[i]=(Math.random()*2-1)*(1-i/n);
+    const src=ctx.createBufferSource(); src.buffer=buf;
+    const bp=ctx.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=freq; bp.Q.value=3.5;
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(peak||0.4,t0+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    src.connect(bp); bp.connect(g); g.connect(master); src.start(t0); src.stop(t0+dur+0.02);
+  }
+  return {
+    init(){ ensure(); if(ctx.state==="suspended") ctx.resume(); },
+    // naraven "trk" v vrata (perkusivno) – ob približanju vratom, ko se pojavi vprašanje
+    doorTouch(){
+      if(!ctx) return; const t=ctx.currentTime;
+      noiseBurst(t,    0.08, 220, 0.45);
+      noiseBurst(t+0.10, 0.08, 180, 0.35);
+    },
+    // pravilen odgovor – pozitiven dvoton navzgor
+    correct(){ if(!ctx)return; const t=ctx.currentTime; tone(660,t,0.12,"sine",0.3); tone(990,t+0.12,0.22,"sine",0.32); },
+    // napačen odgovor – nizek negativen brm
+    wrong(){ if(!ctx)return; const t=ctx.currentTime; tone(180,t,0.28,"sawtooth",0.28); tone(120,t+0.06,0.30,"square",0.20); },
+    // potek časa – zvonec (drugačen zvok od pravilnega)
+    timeout(){ if(!ctx)return; const t=ctx.currentTime; tone(880,t,0.35,"triangle",0.30); tone(587,t+0.18,0.45,"triangle",0.28); tone(440,t+0.40,0.55,"triangle",0.26); },
+    setEnabled(v){ enabled=v; if(master) master.gain.value=v?0.9:0.0; },
+    isEnabled(){ return enabled; }
+  };
+})();
+
+/* ------------------------------- 3. LEVEL -------------------------------- */
+/* Tlorisna mreža: 0 = tla, 1 = stena, 2 = vrata (stanje hranjeno posebej).
+   Stavbo zgradimo kot verigo sob, povezanih z vrati (naključen sprehod). */
+const TILE = { FLOOR:0, WALL:1, DOOR:2, DECOY:3 };
+const Level = (()=> {
+  let grid=[], W=0, H=0;
+  const doorAt  = {};   // "x,y" -> safe door object
+  const decoyAt = {};   // "x,y" -> dangerous decoy door object
+  let doors=[];           // interaktivna (prava) vrata po vrstnem redu poti
+  let decoys=[];          // nevarni "lažni" izhodi (samo vizualno, neprehodni)
+  let wallSigns=[];       // zelene evakuacijske oznake, PRITRJENE na steno (ne lebdijo)
+  let signByTile={};      // hitra poizvedba znakov po ploščicah "x,y" -> sign
+  const MATERIALS=["aluminij","pvc","les"];  // naključni material vrat
+  let start={x:2.5,y:2.5,angle:0};
+  let totalDoors=0;
+
+  const INT=4, S=INT+1;   // notranjost sobe 4x4, korak mreže 5 (deljena stena)
+
+  function key(x,y){ return x+","+y; }
+
+  function build(numRooms){
+    // 1) naključen sprehod po grobi mreži sob (brez ponavljanja).
+    //    Naslednja varna vrata so naravnost le v ~30 % primerov;
+    //    v ~70 % primerov je pot zavita, da mora tekmovalec poiskati pravi izhod.
+    const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+    const visited=new Set(["0,0"]);
+    let path=[{gx:0,gy:0}], cur={gx:0,gy:0};
+    let lastDir=null;  // smer zadnjega koraka (dx,dy), null pred prvim korakom
+    while(path.length<numRooms){
+      const opts=dirs.filter(d=>!visited.has((cur.gx+d[0])+","+(cur.gy+d[1])));
+      if(!opts.length) break;
+      let d;
+      if(!lastDir || opts.length===1){
+        // prvi korak ali edina možnost – enakomerna naključna izbira
+        d=opts[Math.floor(Math.random()*opts.length)];
+      } else {
+        const straight=opts.find(o=>o[0]===lastDir[0] && o[1]===lastDir[1]);
+        const turns  =opts.filter(o=>!(o[0]===lastDir[0] && o[1]===lastDir[1]));
+        if(!straight){
+          // naravnost ni možno – vzemi naključni zavoj
+          d=turns[Math.floor(Math.random()*turns.length)];
+        } else if(Math.random()<0.10){
+          d=straight;   // 10 % – nadaljuj naravnost
+        } else {
+          d=turns[Math.floor(Math.random()*turns.length)];  // 90 % – zavij
+        }
+      }
+      lastDir=d;
+      cur={gx:cur.gx+d[0],gy:cur.gy+d[1]};
+      visited.add(cur.gx+","+cur.gy);
+      path.push(cur);
+    }
+    // 2) meje
+    let minx=Infinity,miny=Infinity,maxx=-Infinity,maxy=-Infinity;
+    for(const r of path){ minx=Math.min(minx,r.gx); miny=Math.min(miny,r.gy); maxx=Math.max(maxx,r.gx); maxy=Math.max(maxy,r.gy); }
+    W=(maxx-minx)*S + S + 1;
+    H=(maxy-miny)*S + S + 1;
+    grid=Array.from({length:H},()=>new Array(W).fill(TILE.WALL));
+
+    const roomOrigin=(r)=>({ox:(r.gx-minx)*S, oy:(r.gy-miny)*S});
+    const roomCenter=(r)=>{ const o=roomOrigin(r); return {x:o.ox+S/2, y:o.oy+S/2}; };
+
+    // 3) izdolbi notranjost sob
+    for(const r of path){
+      const {ox,oy}=roomOrigin(r);
+      for(let y=oy+1;y<oy+S;y++) for(let x=ox+1;x<ox+S;x++) grid[y][x]=TILE.FLOOR;
+    }
+
+    // 4) vrata med zaporednimi sobami na poti
+    doors=[]; decoys=[]; wallSigns=[];
+    for(const k in doorAt)  delete doorAt[k];
+    for(const k in decoyAt) delete decoyAt[k];
+
+    function placeDoor(a,b){
+      const oa=roomOrigin(a), ob=roomOrigin(b);
+      const dgx=b.gx-a.gx, dgy=b.gy-a.gy;
+      let dx,dy, dirx,diry;
+      if(dgx===1){ dx=oa.ox+S; dy=oa.oy+Math.floor(S/2); dirx=1; diry=0; }
+      else if(dgx===-1){ dx=oa.ox; dy=oa.oy+Math.floor(S/2); dirx=-1; diry=0; }
+      else if(dgy===1){ dx=oa.ox+Math.floor(S/2); dy=oa.oy+S; dirx=0; diry=1; }
+      else { dx=oa.ox+Math.floor(S/2); dy=oa.oy; dirx=0; diry=-1; }
+      grid[dy][dx]=TILE.DOOR;
+      const center={x:dx+0.5,y:dy+0.5};
+      const door={
+        tx:dx, ty:dy, cx:center.x, cy:center.y,
+        dirx, diry,
+        material: MATERIALS[(Math.random()*MATERIALS.length)|0],
+        state:"pending",   // pending|active|wrong|correct|completed
+        passable:false, solved:false,
+        scenario:null, choiceOrder:null, correctDisplay:0,
+        label:""
+      };
+      doors.push(door);
+      doorAt[key(dx,dy)]=door;
+    }
+    for(let i=0;i<path.length-1;i++) placeDoor(path[i],path[i+1]);
+    totalDoors=doors.length;
+
+    // index za hitro poizvedbo znakov po ploščicah
+    signByTile={};
+    for(const s of wallSigns){ signByTile[key(s.tx,s.ty)]=s; }
+
+    // 5) nevarni lažni izhodi (neprehodni): vsaka soba ima zagotovo VSAJ ENA
+    //    nevarna vrata na zunanji steni (poleg pravih varnih vrat).
+    const roomSet=visited;
+    for(const r of path){
+      const {ox,oy}=roomOrigin(r);
+      const sides=shuffle([
+        {dgx:1,dgy:0, x:ox+S, y:oy+Math.floor(S/2)},
+        {dgx:-1,dgy:0,x:ox,   y:oy+Math.floor(S/2)},
+        {dgx:0,dgy:1, x:ox+Math.floor(S/2), y:oy+S},
+        {dgx:0,dgy:-1,x:ox+Math.floor(S/2), y:oy}
+      ]);
+      // najprej zberi vse veljavne strani (zunanje stene brez pravih vrat)
+      const valid=[];
+      for(const s of sides){
+        const neigh=(r.gx+s.dgx)+","+(r.gy+s.dgy);
+        if(roomSet.has(neigh)) continue;          // tam je druga soba (in morda prava vrata)
+        if(grid[s.y][s.x]===TILE.DOOR) continue;  // ne čez prava vrata
+        valid.push(s);
+      }
+      // postavi vsaj 1, do 2, ko je možno (drugi z verjetnostjo)
+      if(valid.length>0){
+        const place=(s)=>{
+          grid[s.y][s.x]=TILE.DECOY;           // nevarna vrata v mreži (neprehodni, DDA jih zazna)
+          const dec={
+            tx:s.x, ty:s.y, cx:s.x+0.5, cy:s.y+0.5, seed:Math.random()*6,
+            material: MATERIALS[(Math.random()*MATERIALS.length)|0],
+            state:"decoy", solved:false, isDecoy:true
+          };
+          decoys.push(dec);
+          decoyAt[key(s.x,s.y)]=dec;
+        };
+        place(valid[0]);
+        if(valid.length>1 && Math.random()<0.55) place(valid[1]);
+      }
+    }
+
+    // 6) izhodišče igralca: sredina prve sobe, obrnjen proti prvim vratom
+    const c0=roomCenter(path[0]);
+    start={ x:c0.x, y:c0.y, angle:0 };
+    if(doors.length){
+      start.angle = Math.atan2(doors[0].cy-c0.y, doors[0].cx-c0.x);
+    }
+  }
+
+  function isPassable(tx,ty){
+    if(tx<0||ty<0||tx>=W||ty>=H) return false;
+    const t=grid[ty][tx];
+    if(t===TILE.FLOOR) return true;
+    if(t===TILE.WALL) return false;
+    const d=doorAt[key(tx,ty)];
+    return d ? d.passable : false;
+  }
+
+  return {
+    build, isPassable,
+    get grid(){return grid;}, get W(){return W;}, get H(){return H;},
+    get doors(){return doors;}, get decoys(){return decoys;}, get wallSigns(){return wallSigns;},
+    get start(){return start;}, get totalDoors(){return totalDoors;},
+    doorAtTile(tx,ty){ return doorAt[key(tx,ty)]||null; },
+    decoyAtTile(tx,ty){ return decoyAt[key(tx,ty)]||null; },
+    wallSignAt(tx,ty){ return signByTile[key(tx,ty)]||null; },
+    TILE
+  };
+})();
+
+/* ------------------------------ 4. PLAYER -------------------------------- */
+const player = { x:2.5, y:2.5, angle:0, fov:0.66, radius:0.22, speed:2.6, turnSpeed:2.6 };
+
+/* ------------------------------ 5. INPUT --------------------------------- */
+const input = { keys:{}, touch:{fwd:false,back:false,turnL:false,turnR:false}, dragging:false, lastX:0 };
+let canvas, ctx, viewport;
+
+function bindInput(){
+  // Tipkovnica je SEKUNDARNA pot – ohranjena kot tihi fallback, ni dokumentirana.
+  window.addEventListener("keydown", e=>{
+    if(Game.state!=="playing") return;
+    const k=e.key.toLowerCase();
+    if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k)) e.preventDefault();
+    input.keys[k]=true;
+    if(["1","2","3","4"].includes(k)) UI.selectByNumber(parseInt(k,10)-1);
+  });
+  window.addEventListener("keyup", e=>{ input.keys[e.key.toLowerCase()]=false; });
+
+  // Miška: enostaven drag po 3D pogledu obrne smer (brez pointer lock).
+  canvas.addEventListener("mousedown", e=>{
+    if(Game.state!=="playing" || Game.quizActive) return;
+    input.dragging=true; input.lastX=e.clientX;
+    canvas.style.cursor="grabbing";
+  });
+  document.addEventListener("mousemove", e=>{
+    if(!input.dragging) return;
+    if(!Game.quizActive) player.angle += (e.clientX-input.lastX)*0.005;
+    input.lastX=e.clientX;
+  });
+  document.addEventListener("mouseup", ()=>{ input.dragging=false; canvas.style.cursor="grab"; });
+  canvas.style.cursor="grab";
+
+  // Dotik: enak drag po pogledu kot pri miški.
+  canvas.addEventListener("touchstart", e=>{ input.dragging=true; input.lastX=e.touches[0].clientX; }, {passive:true});
+  canvas.addEventListener("touchmove", e=>{
+    if(!input.dragging) return;
+    const x=e.touches[0].clientX;
+    if(!Game.quizActive) player.angle += (x-input.lastX)*0.005;
+    input.lastX=x;
+  }, {passive:true});
+  canvas.addEventListener("touchend", ()=>{ input.dragging=false; }, {passive:true});
+
+  // Smerne tipke na zaslonu (miška + dotik).
+  document.querySelectorAll("#touch [data-move]").forEach(btn=>{
+    const m=btn.getAttribute("data-move");
+    const on =e=>{ e.preventDefault(); input.touch[m]=true; };
+    const off=e=>{ e.preventDefault(); input.touch[m]=false; };
+    btn.addEventListener("touchstart",on,{passive:false});
+    btn.addEventListener("touchend",off,{passive:false});
+    btn.addEventListener("touchcancel",off,{passive:false});
+    btn.addEventListener("mousedown",on);
+    btn.addEventListener("mouseup",off);
+    btn.addEventListener("mouseleave",off);
+  });
+}
+function isTouch(){ return ("ontouchstart" in window) || navigator.maxTouchPoints>0; }
+
+/* posodobi gibanje igralca (dt v sekundah) */
+function updatePlayer(dt){
+  let move=0, turn=0, strafe=0;
+  const k=input.keys, t=input.touch;
+  if(k["w"]||k["arrowup"]||t.fwd) move+=1;
+  if(k["s"]||k["arrowdown"]||t.back) move-=1;
+  if(k["arrowleft"]||t.turnL) turn-=1;
+  if(k["arrowright"]||t.turnR) turn+=1;
+  if(k["a"]) strafe-=1;
+  if(k["d"]) strafe+=1;
+
+  // Med kvizom sta gibanje IN pogled povsem zaklenjena
+  // (igralec ne more obiti vprašanja niti se ozreti stran).
+  if(Game.quizActive){ return; }
+
+  player.angle += turn*player.turnSpeed*dt;
+
+  const cos=Math.cos(player.angle), sin=Math.sin(player.angle);
+  let nx = move*cos*player.speed*dt + strafe*Math.cos(player.angle+Math.PI/2)*player.speed*dt;
+  let ny = move*sin*player.speed*dt + strafe*Math.sin(player.angle+Math.PI/2)*player.speed*dt;
+
+  // trk s stenami (ločeno po oseh za drsenje ob steni)
+  const r=player.radius;
+  const tryX=player.x+nx;
+  if(Level.isPassable(Math.floor(tryX+Math.sign(nx)*r), Math.floor(player.y))) player.x=tryX;
+  const tryY=player.y+ny;
+  if(Level.isPassable(Math.floor(player.x), Math.floor(tryY+Math.sign(ny)*r))) player.y=tryY;
+}
+
+/* ----------------------------- 6. RAYCASTER ------------------------------ */
+const R = (()=> {
+  let W=0,H=0, zbuf=[];
+  let gradCeil=null, gradFloor=null, gradFire=null, gradVign=null;
+  let smokeX=0;
+
+  function resize(){
+    const r=viewport.getBoundingClientRect();
+    // višja notranja ločljivost za bolj realističen, ostrejši prikaz
+    const dpr=Math.min(window.devicePixelRatio||1, 1.5);
+    const targetW=Math.max(360, Math.min(Math.round(r.width*dpr), 1100));
+    const targetH=Math.max(240, Math.round(targetW * r.height / r.width));
+    canvas.width=targetW; canvas.height=targetH;
+    W=targetW; H=targetH; zbuf=new Float32Array(W);
+    buildGradients();
+  }
+  function buildGradients(){
+    // strop (dim, ki se dviga) – temno
+    gradCeil=ctx.createLinearGradient(0,0,0,H/2);
+    gradCeil.addColorStop(0,"#0a0809");
+    gradCeil.addColorStop(1,"#221a17");
+    // tla – temno z rahlim ognjenim odsevom
+    gradFloor=ctx.createLinearGradient(0,H/2,0,H);
+    gradFloor.addColorStop(0,"#241a16");
+    gradFloor.addColorStop(1,"#12100f");
+    // ognjeni sij ob dnu
+    gradFire=ctx.createLinearGradient(0,H,0,H*0.45);
+    gradFire.addColorStop(0,"rgba(239,138,31,0.42)");
+    gradFire.addColorStop(0.4,"rgba(237,50,55,0.16)");
+    gradFire.addColorStop(1,"rgba(0,0,0,0)");
+    // vinjeta
+    gradVign=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.25, W/2,H/2,Math.max(W,H)*0.7);
+    gradVign.addColorStop(0,"rgba(0,0,0,0)");
+    gradVign.addColorStop(1,"rgba(0,0,0,0.55)");
+  }
+
+  // Palete materialov vrat: [osnova, okvir(temno), odsev(svetlo)]
+  const MATPAL = {
+    aluminij: { base:[150,156,162], frame:[88,94,100], hi:[208,214,220], cool:true },
+    pvc:      { base:[223,223,217], frame:[176,176,170], hi:[246,246,243] },
+    les:      { base:[122,80,44],  frame:[78,50,26],   hi:[164,112,62] }
+  };
+  function lerp(a,b,k){ return [ a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k, a[2]+(b[2]-a[2])*k ]; }
+
+  // barva STANJA, ki se nanese kot prekrivni odtenek (material ostane viden)
+  function stateTint(door, base, t){
+    if(door.state==="active"){ const p=0.5+0.5*Math.sin(t*9); return lerp(base,[255,176,70], 0.30+0.20*p); }
+    if(door.state==="wrong")  return lerp(base,[206,42,46], 0.50);
+    if(door.state==="correct"||door.state==="completed") return lerp(base,[44,158,74], 0.55);
+    return base; // pending – čist material
+  }
+
+  // nariši en stolpec VRAT (material + okvir + panel + kljuka), z nadvratno steno (lintel).
+  // Vrata zasedajo le CENTRALNIH 60 % ploščice – z 20 % steno na vsaki strani (zožitev –40 %).
+  const DOOR_L=0.20, DOOR_R=0.80;   // levi/desni rob vrat v koordinatah ploščice (0–1)
+
+  function drawDoorColumn(x, topF, lineH, door, wallX, f, t){
+    const botF=topF+lineH;
+    const dtY=topF+lineH*0.20;   // spodnji rob lintela (vrata se začnejo tu)
+
+    // --- podboj (stena levo/desno od vrat) ---
+    if(wallX<DOOR_L || wallX>DOOR_R){
+      // to je del stene, ne vrat → nariši kot navadna stena
+      const wv=((door.tx*7+door.ty*13)%5)*4;
+      let wc=[ (60+wv)*f, 52*f, 50*f ];
+      const y0c=Math.max(0,Math.floor(topF)), y1c=Math.min(H-1,Math.floor(botF));
+      if(y1c>y0c){
+        ctx.fillStyle="rgb("+(wc[0]|0)+","+(wc[1]|0)+","+(wc[2]|0)+")";
+        ctx.fillRect(x,y0c,1,y1c-y0c+1);
+        // cokla
+        const bh=Math.max(1,Math.round(lineH*0.10));
+        if(y1c-bh>y0c){ ctx.fillStyle="rgba(0,0,0,0.35)"; ctx.fillRect(x,y1c-bh,1,bh); }
+        // venec
+        ctx.fillStyle="rgba(0,0,0,0.30)"; ctx.fillRect(x,y0c,1,Math.max(1,Math.round(lineH*0.05)));
+      }
+      return;
+    }
+
+    // --- lintel (stena nad vrati) + evakuacijska tabla ---
+    let ly0=Math.max(0,Math.floor(topF)), ly1=Math.min(H-1,Math.floor(dtY));
+    if(ly1>ly0){
+      const wv=((door.tx*7+door.ty*13)%5)*4;
+      const wc=[ (58+wv)*f*0.9, 50*f*0.9, 48*f*0.9 ];
+      ctx.fillStyle="rgb("+(wc[0]|0)+","+(wc[1]|0)+","+(wc[2]|0)+")";
+      ctx.fillRect(x,ly0,1,ly1-ly0+1);
+      // pikogramska evakuacijska tabla – SAMO nad varnimi vrati, ne nad nevarnimi.
+      // Zmanjšana –50 % in centrirana nad sredino vrat.
+      if(!door.solved && !door.isDecoy && SignTex.forward){
+        // vodoravno: zaseda le sredinski 50 % širine vrat (prej 100 %)
+        const SL = DOOR_L + (DOOR_R-DOOR_L)*0.25;   // 0.35
+        const SR = DOOR_R - (DOOR_R-DOOR_L)*0.25;   // 0.65
+        if(wallX>SL && wallX<SR){
+          const u=(wallX-SL)/(SR-SL);
+          // navpično: 8 % višine stene, centrirano na 10.5 % (prej 2.5–18.5 %)
+          const sy0=topF+lineH*0.065, sy1=topF+lineH*0.145;
+          ctx.drawImage(SignTex.forward, Math.floor(u*(SignTex.forward.width-1)), 0,
+                        1, SignTex.forward.height, x, sy0, 1, sy1-sy0);
+        }
+      }
+    }
+
+    // --- vrata (panel, okvir, kljuka) ---
+    // preračunaj wallX v lokalni koordinatni sistem vrat (0–1)
+    const dWallX=(wallX-DOOR_L)/(DOOR_R-DOOR_L);
+    const pal=MATPAL[door.material]||MATPAL.pvc;
+    const isFrame = dWallX<0.11 || dWallX>0.89;
+    const py0=Math.max(0,Math.floor(dtY)), py1=Math.min(H-1,Math.floor(botF));
+    if(py1<=py0) return;
+    const panelH=botF-dtY;
+    const BANDS=16;
+    for(let bi=0; bi<BANDS; bi++){
+      const v0=bi/BANDS, v1=(bi+1)/BANDS, v=(v0+v1)/2;
+      const sy0=Math.max(py0, Math.floor(dtY+v0*panelH));
+      const sy1=Math.min(py1, Math.ceil (dtY+v1*panelH));
+      if(sy1<=sy0) continue;
+      let c;
+      if(isFrame){ c=pal.frame; }
+      else {
+        c=pal.base.slice();
+        if(door.material==="les"){
+          const grain=0.12*Math.sin(dWallX*42)+0.06*Math.sin(dWallX*113+door.tx);
+          c=lerp(c, grain>0?pal.hi:pal.frame, Math.min(0.4,Math.abs(grain)*2));
+        } else if(door.material==="aluminij"){
+          const br=((dWallX*70)%1)<0.5?0.06:-0.05;
+          c=lerp(c, br>0?pal.hi:pal.frame, Math.abs(br)*3);
+        }
+        const inX=dWallX>0.20 && dWallX<0.80;
+        const railTop=v<0.10, railMid=v>0.46&&v<0.54, railBot=v>0.90;
+        if(railTop||railMid||railBot){ c=lerp(c,pal.frame,0.55); }
+        else if(inX && (Math.abs(v-0.28)<0.05 || Math.abs(v-0.72)<0.05)){ c=lerp(c,pal.frame,0.30); }
+        else if(inX){ c=lerp(c,pal.hi,0.06); }
+        if(dWallX>0.80 && dWallX<0.87 && v>0.46 && v<0.58){ c=[210,210,196]; }
+      }
+      c=stateTint(door,c,t);
+      const r=Math.min(255,c[0]*f), g=c[1]*f, b=c[2]*f;
+      ctx.fillStyle="rgb("+(r|0)+","+(g|0)+","+(b|0)+")";
+      ctx.fillRect(x,sy0,1,sy1-sy0);
+    }
+  }
+
+  function shade(c, f){ return "rgb("+Math.round(c[0]*f)+","+Math.round(c[1]*f)+","+Math.round(c[2]*f)+")"; }
+
+  /* ===== Evakuacijski znaki (ISO – tekač + vrata + puščica) =====
+     Pikograme narišemo proceduralno enkrat in jih uporabljamo kot teksture,
+     ki jih stolpec-po-stolpec naslikamo NA samo steno (perspektivno se
+     popačijo skupaj s steno – tabla je tako del stene, ne lebdi). */
+  const SignTex = { left:null, right:null, forward:null };
+
+  function buildSignTextures(){
+    if(SignTex.forward) return;
+    SignTex.forward = makePictogram("forward");
+  }
+  function makePictogram(kind){
+    const c=document.createElement("canvas");
+    c.width=256; c.height=192;
+    const g=c.getContext("2d");
+    // črn okvir + bela podloga + zeleno polje (kot na fotografiji table)
+    g.fillStyle="#000"; g.fillRect(0,0,c.width,c.height);
+    g.fillStyle="#ffffff"; g.fillRect(4,4,c.width-8,c.height-8);
+    g.fillStyle="#1f7a37"; g.fillRect(10,10,c.width-20,c.height-20);
+    g.fillStyle="#2faa4d"; g.fillRect(14,14,c.width-28,c.height-28);
+    // postavitev tekač + vrata + puščica
+    if(kind==="forward"){
+      drawRunner(g, 30, 30, 95, 132, false);
+      drawDoorIcon(g, 170, 26, 60, 140);
+      drawArrowIcon(g, 132, 50, 28, 96, "down");
+    } else if(kind==="left"){
+      drawRunner(g, 132, 30, 95, 132, true);
+      drawDoorIcon(g, 28, 26, 50, 140);
+      drawArrowIcon(g, 90, 78, 50, 36, "left");
+    } else { // right
+      drawRunner(g, 28, 30, 95, 132, false);
+      drawDoorIcon(g, 180, 26, 50, 140);
+      drawArrowIcon(g, 118, 78, 50, 36, "right");
+    }
+    return c;
+  }
+  function drawRunner(g, x, y, w, h, mirror){
+    g.save();
+    if(mirror){ g.translate(x+w, y); g.scale(-1,1); }
+    else { g.translate(x,y); }
+    g.fillStyle="#ffffff"; g.strokeStyle="#ffffff"; g.lineCap="round"; g.lineJoin="round";
+    // glava
+    g.beginPath(); g.arc(w*0.50, h*0.13, h*0.11, 0, Math.PI*2); g.fill();
+    // trup (rahlo naprej nagnjen)
+    g.beginPath();
+    g.moveTo(w*0.32,h*0.30); g.lineTo(w*0.72,h*0.32);
+    g.lineTo(w*0.65,h*0.58); g.lineTo(w*0.28,h*0.56);
+    g.closePath(); g.fill();
+    // roke in noge v koraku
+    g.lineWidth=Math.max(4,h*0.11);
+    g.beginPath(); g.moveTo(w*0.40,h*0.40); g.lineTo(w*0.08,h*0.50); g.stroke();   // zadnja roka
+    g.beginPath(); g.moveTo(w*0.65,h*0.40); g.lineTo(w*0.92,h*0.26); g.stroke();   // sprednja roka
+    g.beginPath(); g.moveTo(w*0.42,h*0.58); g.lineTo(w*0.18,h*0.96); g.stroke();   // zadnja noga
+    g.beginPath(); g.moveTo(w*0.62,h*0.58); g.lineTo(w*0.86,h*0.96); g.stroke();   // sprednja noga
+    g.restore();
+  }
+  function drawDoorIcon(g, x, y, w, h){
+    // odprta odprtina – bel okvir z notranjostjo v barvi table
+    g.fillStyle="#ffffff"; g.fillRect(x, y, w, h);
+    g.fillStyle="#2faa4d"; g.fillRect(x+w*0.18, y+h*0.06, w*0.64, h*0.88);
+  }
+  function drawArrowIcon(g, x, y, w, h, dir){
+    g.save(); g.translate(x,y); g.fillStyle="#ffffff";
+    if(dir==="down"){
+      g.fillRect(w*0.36, 0, w*0.28, h*0.62);
+      g.beginPath(); g.moveTo(0,h*0.55); g.lineTo(w,h*0.55); g.lineTo(w*0.5,h); g.closePath(); g.fill();
+    } else if(dir==="left"){
+      g.fillRect(w*0.34, h*0.38, w*0.66, h*0.24);
+      g.beginPath(); g.moveTo(0,h*0.50); g.lineTo(w*0.42,0); g.lineTo(w*0.42,h); g.closePath(); g.fill();
+    } else { // right
+      g.fillRect(0, h*0.38, w*0.66, h*0.24);
+      g.beginPath(); g.moveTo(w,h*0.50); g.lineTo(w*0.58,0); g.lineTo(w*0.58,h); g.closePath(); g.fill();
+    }
+    g.restore();
+  }
+
+  function render(time){
+    buildSignTextures();
+    const t=time*0.001;
+    // ozadje: strop + tla
+    ctx.fillStyle=gradCeil; ctx.fillRect(0,0,W,H/2);
+    ctx.fillStyle=gradFloor; ctx.fillRect(0,H/2,W,H/2);
+
+    const posX=player.x, posY=player.y;
+    const dirX=Math.cos(player.angle), dirY=Math.sin(player.angle);
+    // Dolžina kamerne ravnine prilagojena razmerju stranic platna (aspect ratio).
+    // planeLen = aspect/2 zagotavlja, da je 1×1 ploščica vedno kvadratna na zaslonu,
+    // ne glede na širino okna (odpravlja raztezanje pri 16:9 itd.).
+    const aspect = W / H;
+    const planeLen = Math.min(1.0, Math.max(0.38, aspect * 0.5));
+    const planeX=-dirY*planeLen, planeY=dirX*planeLen;
+    const grid=Level.grid, GW=Level.W, GH=Level.H;
+    const flick=0.85+0.15*Math.sin(t*13)+0.05*Math.sin(t*7.3);
+
+    // --- DDA za vsak stolpec ---
+    for(let x=0;x<W;x++){
+      const cameraX=2*x/W-1;
+      const rdx=dirX+planeX*cameraX, rdy=dirY+planeY*cameraX;
+      let mapX=Math.floor(posX), mapY=Math.floor(posY);
+      const ddx=Math.abs(1/rdx), ddy=Math.abs(1/rdy);
+      let stepX,stepY,sdx,sdy;
+      if(rdx<0){ stepX=-1; sdx=(posX-mapX)*ddx; } else { stepX=1; sdx=(mapX+1-posX)*ddx; }
+      if(rdy<0){ stepY=-1; sdy=(posY-mapY)*ddy; } else { stepY=1; sdy=(mapY+1-posY)*ddy; }
+
+      let side=0, hit=false, hitTile=1, hitDoor=null;
+      for(let guard=0; guard<256 && !hit; guard++){
+        if(sdx<sdy){ sdx+=ddx; mapX+=stepX; side=0; } else { sdy+=ddy; mapY+=stepY; side=1; }
+        if(mapX<0||mapY<0||mapX>=GW||mapY>=GH){ hit=true; hitTile=1; break; }
+        const cell=grid[mapY][mapX];
+        if(cell===TILE.WALL){ hit=true; hitTile=1; }
+        else if(cell===TILE.DOOR){
+          const d=Level.doorAtTile(mapX,mapY);
+          if(d && !d.passable){ hit=true; hitTile=2; hitDoor=d; }
+        }
+        else if(cell===TILE.DECOY){
+          const d=Level.decoyAtTile(mapX,mapY);
+          if(d){ hit=true; hitTile=3; hitDoor=d; }
+        }
+      }
+      const perp = side===0 ? (sdx-ddx) : (sdy-ddy);
+      const pd = Math.max(0.05, perp);
+      zbuf[x]=pd;
+
+      // natančna pozicija zadetka vzdolž stene (0..1) – za teksturo in znake
+      let wallX = side===0 ? (posY + perp*rdy) : (posX + perp*rdx);
+      wallX -= Math.floor(wallX);
+
+      const lineH=H/pd;
+      const topF=H/2-lineH/2, botF=H/2+lineH/2;
+      let y0=Math.floor(topF); if(y0<0)y0=0;
+      let y1=Math.floor(botF); if(y1>=H)y1=H-1;
+
+      // senčenje po razdalji in strani + ognjeni utrip
+      let f=Math.max(0.16, 1.0 - pd*0.10);
+      if(side===1) f*=0.72;
+      f*=flick;
+
+      if((hitTile===2 || hitTile===3) && hitDoor){
+        drawDoorColumn(x, topF, lineH, hitDoor, wallX, f, t);
+      } else {
+        // --- realistična ožgana stena: osnovna barva + robovi + cokla + omet ---
+        const v=((mapX*7+mapY*13)%5)*4;
+        let col=[60+v,52,50];
+        // potemnitev ob navpičnih robovih (vogali ploščic)
+        if(wallX<0.04||wallX>0.96) col=[col[0]*0.6,col[1]*0.6,col[2]*0.6];
+        let rr=Math.min(255,col[0]*f + 20*(1-Math.min(1,pd/6)));
+        let gg=col[1]*f, bb=col[2]*f;
+        // megla po globini (proti temnemu dimu)
+        const fog=Math.min(0.7, pd*0.06);
+        rr=rr*(1-fog)+18*fog; gg=gg*(1-fog)+15*fog; bb=bb*(1-fog)+14*fog;
+        ctx.fillStyle="rgb("+(rr|0)+","+(gg|0)+","+(bb|0)+")";
+        ctx.fillRect(x,y0,1,y1-y0+1);
+        // cokla (spodnji pas stene – temnejša)
+        const baseH=Math.max(1,Math.round(lineH*0.10));
+        if(y1-baseH>y0){ ctx.fillStyle="rgba(0,0,0,0.35)"; ctx.fillRect(x,y1-baseH,1,baseH); }
+        // stropni venec (zgornji rob)
+        const trimH=Math.max(1,Math.round(lineH*0.05));
+        ctx.fillStyle="rgba(0,0,0,0.30)"; ctx.fillRect(x,y0,1,trimH);
+        // vodoravna fuga (omet) na ~40% višine
+        const mortar=topF+lineH*0.42;
+        if(mortar>0&&mortar<H){ ctx.fillStyle="rgba(0,0,0,0.18)"; ctx.fillRect(x,mortar|0,1,Math.max(1,lineH*0.012)); }
+      }
+    }
+
+    // --- napisi nad vrati in kvizni bannerji ---
+    drawDoorLabels(t, posX,posY,dirX,dirY,planeX,planeY);
+
+    // --- ozračje: ognjeni sij, dim, alarmni utrip, vinjeta ---
+    ctx.fillStyle=gradFire; ctx.fillRect(0,0,W,H);
+    // dim (drseče meglice) zgoraj
+    smokeX=(smokeX+0.15)%W;
+    ctx.save(); ctx.globalAlpha=0.10; ctx.fillStyle="#8a8480";
+    for(let i=0;i<3;i++){
+      const cx=((smokeX*0.4 + i*W/3)%W);
+      const rr=H*0.5;
+      ctx.beginPath(); ctx.ellipse(cx, H*0.18, rr, H*0.22, 0,0,Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+    // utripajoče zasilne luči (rdeč utrip)
+    const pulse=Math.max(0,Math.sin(t*4));
+    ctx.fillStyle="rgba(237,50,55,"+(pulse*0.12).toFixed(3)+")";
+    ctx.fillRect(0,0,W,H);
+    // vinjeta
+    ctx.fillStyle=gradVign; ctx.fillRect(0,0,W,H);
+
+    // križec na sredini
+    ctx.strokeStyle="rgba(255,255,255,0.5)"; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(W/2-5,H/2); ctx.lineTo(W/2+5,H/2);
+    ctx.moveTo(W/2,H/2-5); ctx.lineTo(W/2,H/2+5); ctx.stroke();
+  }
+
+  // projekcija svetovne točke -> zaslon (vrne null, če je za igralcem)
+  function project(wx,wy,posX,posY,dirX,dirY,planeX,planeY){
+    const sx=wx-posX, sy=wy-posY;
+    const inv=1/(planeX*dirY-dirX*planeY);
+    const tx=inv*(dirY*sx-dirX*sy);
+    const ty=inv*(-planeY*sx+planeX*sy);
+    if(ty<=0.1) return null;
+    return { screenX:(W/2)*(1+tx/ty), depth:ty };
+  }
+  function occluded(p){ const c=Math.round(p.screenX); if(c<0||c>=W) return true; return p.depth>=zbuf[c]; }
+
+  // Zelene usmerjevalne oznake IZHOD – PRITRJENE na steno (na križišču ob vratih).
+  // Anker je na vidni ploskvi stene, znak je visoko na steni (ne lebdi v zraku).
+  function drawDoorLabels(t, posX,posY,dirX,dirY,planeX,planeY){
+    for(const d of Level.doors){
+      if(d.solved || d.passable) continue;   // odprta vrata: brez napisov (nič ne lebdi v zraku)
+      const p=project(d.cx,d.cy,posX,posY,dirX,dirY,planeX,planeY);
+      if(!p || occluded(p)) continue;
+      if(p.depth>8) continue;
+      const lineH=H/p.depth;
+      const topF=H/2-lineH/2;
+      const cx=p.screenX;
+
+      // 1) navodilo na zgornjem delu vrat, ko so vrata trenutni kviz
+      if(typeof Game!=="undefined" && Game.currentDoor===d){
+        const by=topF + lineH*0.30;
+        const bw=Math.min(160, lineH*0.66), bh=Math.max(14, lineH*0.12);
+        const pulse=0.5+0.5*Math.sin(t*6);
+        ctx.fillStyle="rgba(0,0,0,0.7)"; ctx.fillRect(cx-bw/2, by-bh/2, bw, bh);
+        ctx.strokeStyle="rgba(255,196,90,"+(0.5+0.5*pulse)+")"; ctx.lineWidth=2;
+        ctx.strokeRect(cx-bw/2, by-bh/2, bw, bh);
+        ctx.fillStyle="#ffd98a"; ctx.textAlign="center"; ctx.textBaseline="middle";
+        ctx.font="bold "+Math.max(8,Math.round(bh*0.40))+"px "+CSSFONT;
+        ctx.fillText(T('answerPrompt'), cx, by);
+      }
+
+      // 3) stanje (besedni indikator – barva ni edini znak)
+      let txt=null, bg, fg="#fff";
+      if(d.state==="active"){ txt=T('badgeActive'); bg="#ef8a1f"; fg="#3a1c00"; }
+      else if(d.state==="wrong"){ txt=T('badgeWrong'); bg="#ED3237"; }
+      else if(d.state==="correct"||d.state==="completed"){ txt=T('badgeSafe'); bg="#2faa4d"; }
+      else if(d.material){ txt=d.material.toUpperCase(); bg="#373435"; }
+      if(txt){
+        const cy=H/2 + lineH*0.30;
+        const fs=Math.max(8, Math.round(lineH*0.07));
+        ctx.font="bold "+fs+"px "+CSSFONT; ctx.textAlign="center"; ctx.textBaseline="middle";
+        const tw=ctx.measureText(txt).width+12;
+        ctx.fillStyle="rgba(0,0,0,0.55)"; ctx.fillRect(cx-tw/2-2, cy-fs*0.9-2, tw+4, fs*1.8+4);
+        ctx.fillStyle=bg; ctx.fillRect(cx-tw/2, cy-fs*0.9, tw, fs*1.8);
+        ctx.fillStyle=fg; ctx.fillText(txt, cx, cy);
+      }
+    }
+  }
+
+  return { resize, render };
+})();
+const CSSFONT = '"Open Sans", "Segoe UI", Helvetica, Arial, sans-serif';
+
+/* -------------------------------- 7. UI ---------------------------------- */
+const UI = (()=> {
+  const $=id=>document.getElementById(id);
+  const els={
+    hudTime:$("hudTime"), hudScore:$("hudScore"), hudRoom:$("hudRoom"), hudSolved:$("hudSolved"),
+    hudTimeChip:$("hudTimeChip"),
+    dTime:$("dTime"), dScore:$("dScore"), dRoom:$("dRoom"), dSolved:$("dSolved"),
+    scNumber:$("scNumber"), doorBadge:$("doorBadge"), scTitle:$("scTitle"), scDesc:$("scDesc"), scQuestion:$("scQuestion"),
+    answers:$("answers"), feedback:$("feedback"), fbBody:$("fbBody"),
+    overlay:$("overlayMsg"),
+    endScore:$("endScore"), endSolved:$("endSolved"), endTitle:$("endTitle"), endSub:$("endSub")
+  };
+  let answerBtns=[];
+  let lastSec=-1;
+  let overlayTimer=null;
+
+  function buildAnswerButtons(){
+    els.answers.innerHTML="";
+    answerBtns=[];
+    for(let i=0;i<4;i++){
+      const b=document.createElement("button");
+      b.className="answer-btn"; b.type="button";
+      b.innerHTML='<span class="num">'+(i+1)+'</span><span class="txt"></span>';
+      b.addEventListener("click", ()=>UI.answer(i));
+      b.style.display="none";
+      els.answers.appendChild(b);
+      answerBtns.push(b);
+    }
+  }
+
+  function setHud(force){
+    const sec=Math.ceil(Game.timeLeft);
+    if(sec!==lastSec || force){
+      lastSec=sec;
+      els.hudTime.textContent=sec; els.dTime.textContent=sec;
+      els.hudTimeChip.classList.toggle("warn", sec<=10);
+    }
+    els.hudScore.textContent=Game.score; els.dScore.textContent=Game.score;
+    els.hudRoom.textContent=Game.scenarioNo; els.dRoom.textContent=Game.scenarioNo;
+    els.hudSolved.textContent=Game.solved; els.dSolved.textContent=Game.solved;
+  }
+
+  function setBadge(text, kind){
+    els.doorBadge.textContent=text;
+    const map={pending:["#373435","#373435"],active:["#ef8a1f","#ef8a1f"],wrong:["#ED3237","#ED3237"],safe:["#2faa4d","#2faa4d"]};
+    const c=map[kind]||map.pending;
+    els.doorBadge.style.color=c[0]; els.doorBadge.style.borderColor=c[1];
+  }
+
+  function setFeedback(kind, head, body){
+    els.feedback.className=kind;
+    els.feedback.querySelector(".fb-head").textContent=head;
+    els.fbBody.textContent=body;
+  }
+
+  function showQuiz(door){
+    const sc=door.scenario, sl=L(sc);
+    els.scNumber.textContent=T('scenarioWord')+" "+Game.scenarioNo;
+    setBadge(T('badgeActive'),"active");
+    els.scTitle.textContent=sl.title;
+    els.scDesc.textContent=sl.description;
+    els.scQuestion.textContent=sl.question;
+    const labels=["a","b","c","d"];
+    for(let i=0;i<4;i++){
+      const b=answerBtns[i];
+      if(i<door.choiceOrder.length){
+        b.style.display="flex";
+        b.classList.remove("correct","wrong");
+        b.disabled=false;
+        b.querySelector(".txt").textContent=labels[i]+") "+sl.choices[door.choiceOrder[i]];
+      } else b.style.display="none";
+    }
+    setFeedback("neutral",T('fbGuide'),T('fbGuideBody'));
+    // fokus na prvi odgovor (dostopnost)
+    setTimeout(()=>{ answerBtns[0] && answerBtns[0].focus(); }, 30);
+  }
+
+  function selectByNumber(i){
+    if(!Game.quizActive) return;
+    const door=Game.currentDoor;
+    if(door && i<door.choiceOrder.length && !answerBtns[i].disabled) answer(i);
+  }
+
+  function answer(i){
+    if(!Game.quizActive) return;
+    Game.handleAnswer(i, answerBtns);
+  }
+
+  function markCorrect(i){
+    answerBtns[i].classList.add("correct");
+    answerBtns.forEach(b=>b.disabled=true);
+    setBadge(T('badgeSafe'),"safe");
+  }
+  function markWrong(i){
+    answerBtns[i].classList.add("wrong");
+    answerBtns[i].disabled=true;
+    setBadge(T('badgeWrong'),"wrong");
+  }
+
+  function showOverlay(text){
+    els.overlay.textContent=text; els.overlay.classList.add("show");
+    clearTimeout(overlayTimer);
+    overlayTimer=setTimeout(()=>els.overlay.classList.remove("show"), 1100);
+  }
+
+  function resetSituation(){
+    els.scNumber.textContent=T('scenarioWord')+" "+Game.scenarioNo;
+    setBadge(T('badgeNext'),"pending");
+    els.scTitle.textContent=T('nextTitle');
+    els.scDesc.textContent=T('nextDesc');
+    els.scQuestion.textContent=T('nextQuestion');
+    setFeedback("neutral",T('fbGuide'),T('fbGuideBody'));
+    answerBtns.forEach(b=>{ b.style.display="none"; b.disabled=false; b.classList.remove("correct","wrong"); });
+  }
+  function setFirstTexts(){
+    els.scNumber.textContent=T('scenarioWord')+" 1";
+    setBadge(T('badgePending'),"pending");
+    els.scTitle.textContent=T('firstTitle');
+    els.scDesc.textContent=T('firstDesc');
+    els.scQuestion.textContent=T('firstQuestion');
+    setFeedback("neutral",T('fbGuide'),T('fbGuideBody'));
+  }
+
+  function showEnd(reason){
+    els.endScore.textContent=Game.score;
+    els.endSolved.textContent=Game.solved;
+    if(reason==="escaped"){
+      els.endTitle.innerHTML=T('endEscaped');
+      els.endSub.textContent=T('endSubEscaped');
+    } else {
+      els.endTitle.innerHTML=T('endTimeout');
+      els.endSub.textContent=T('endSubTimeout');
+    }
+  }
+
+  return { buildAnswerButtons, setHud, showQuiz, selectByNumber, answer, markCorrect, markWrong,
+           setFeedback, showOverlay, resetSituation, setFirstTexts, setBadge, showEnd };
+})();
+
+/* ------------------------------- 8. GAME --------------------------------- */
+const Game = (()=> {
+  let state="start";       // start|playing|end
+  let quizActive=false;
+  let currentDoor=null;
+  let score=0, solved=0, scenarioNo=1, timeLeft=60;
+  let deck=[], lastScenarioId=-1;
+  let lastTime=0, running=false;
+  const TRIGGER=1.15;
+  const decoyCooldown={v:0};
+
+  /* pripravi premešan "kup" scenarijev brez ponovitve dveh zaporedoma */
+  function nextScenario(){
+    if(!deck.length){
+      deck=shuffle(SCENARIOS.map((_,i)=>i));
+      if(deck.length>1 && SCENARIOS[deck[0]].id===lastScenarioId){
+        const j=1+Math.floor(Math.random()*(deck.length-1));
+        [deck[0],deck[j]]=[deck[j],deck[0]];
+      }
+    }
+    const idx=deck.shift();
+    lastScenarioId=SCENARIOS[idx].id;
+    return SCENARIOS[idx];
+  }
+
+  /* vsakim vratom dodeli scenarij + premeša odgovore (pravilen ni vedno isti) */
+  function assignScenarios(){
+    for(const d of Level.doors){
+      const sc=nextScenario();
+      d.scenario=sc;
+      d.label=L(sc).doorLabel;
+      const order=shuffle(sc.sl.choices.map((_,i)=>i));
+      d.choiceOrder=order;
+      d.correctDisplay=order.indexOf(sc.correctIndex);
+    }
+  }
+
+  function reset(){
+    Level.build(13);            // ~12 interaktivnih vrat
+    assignScenarios();
+    player.x=Level.start.x; player.y=Level.start.y; player.angle=Level.start.angle;
+    score=0; solved=0; scenarioNo=1; timeLeft=60;
+    quizActive=false; currentDoor=null; decoyCooldown.v=0;
+    R.resize();
+    UI.resetSituation();
+    UI.setHud(true);
+  }
+
+  function start(){
+    document.getElementById("startScreen").classList.add("hidden");
+    document.getElementById("endScreen").classList.add("hidden");
+    document.getElementById("hud").setAttribute("aria-hidden","false");
+    reset();
+    state="playing";
+    Audio.init();
+    if(!running){ running=true; lastTime=performance.now(); requestAnimationFrame(loop); }
+  }
+
+  /* zaznaj približanje vratom -> sproži kviz */
+  function checkDoorTrigger(){
+    if(quizActive) return;
+    for(const d of Level.doors){
+      if(d.solved) continue;
+      const dx=d.cx-player.x, dy=d.cy-player.y;
+      if(dx*dx+dy*dy < TRIGGER*TRIGGER){
+        currentDoor=d; d.state="active"; quizActive=true;
+        scenarioNo = solved+1;
+        if(document.pointerLockElement) document.exitPointerLock();
+        Audio.doorTouch();
+        UI.showQuiz(d);
+        return;
+      }
+    }
+    // opozorilo ob nevarnih lažnih izhodih
+    if(decoyCooldown.v<=0){
+      for(const d of Level.decoys){
+        const dx=d.cx-player.x, dy=d.cy-player.y;
+        if(dx*dx+dy*dy < 1.0){ UI.showOverlay(T('overlayDanger')); decoyCooldown.v=1.4; break; }
+      }
+    }
+  }
+
+  function handleAnswer(displayIndex, btns){
+    if(!quizActive || !currentDoor) return;
+    const d=currentDoor, sc=d.scenario;
+    if(displayIndex===d.correctDisplay){
+      score+=10; solved++;
+      d.state="completed"; d.solved=true; d.passable=true;
+      Audio.correct();
+      UI.markCorrect(displayIndex);
+      UI.setFeedback("success",T('fbCorrect'), L(sc).feedbackCorrect);
+      quizActive=false; currentDoor=null;
+      scenarioNo=solved+1;
+      UI.setHud(true);
+      if(solved>=Level.totalDoors){ setTimeout(()=>end("escaped"), 700); }
+    } else {
+      score-=10;
+      d.state="wrong";
+      Audio.wrong();
+      UI.markWrong(displayIndex);
+      UI.setFeedback("error",T('fbWrong'), L(sc).feedbackWrong);
+      // vrata ostanejo rdeča/nerešena, dokler igralec ne izbere pravilno
+      UI.setHud(true);
+    }
+  }
+
+  function end(reason){
+    state="end";
+    quizActive=false;
+    if(reason==="timeout") Audio.timeout();
+    if(document.pointerLockElement) document.exitPointerLock();
+    UI.showEnd(reason);
+    document.getElementById("endScreen").classList.remove("hidden");
+  }
+
+  function loop(now){
+    let dt=(now-lastTime)/1000; lastTime=now;
+    if(dt>0.05) dt=0.05;     // omeji skoke (npr. ob preklopu zavihka)
+
+    if(state==="playing"){
+      updatePlayer(dt);
+      checkDoorTrigger();
+      if(decoyCooldown.v>0) decoyCooldown.v-=dt;
+      if(!quizActive){
+        timeLeft-=dt;
+        if(timeLeft<=0){ timeLeft=0; UI.setHud(true); end("timeout"); }
+      }
+      UI.setHud(false);
+    }
+    R.render(now);
+    requestAnimationFrame(loop);
+  }
+
+  return {
+    start, reset, end, handleAnswer,
+    get state(){return state;},
+    get quizActive(){return quizActive;},
+    get currentDoor(){return currentDoor;},
+    get score(){return score;}, get solved(){return solved;},
+    get scenarioNo(){return scenarioNo;}, get timeLeft(){return timeLeft;}
+  };
+})();
+
+/* ------------------------------- 9. BOOT --------------------------------- */
+window.addEventListener("DOMContentLoaded", ()=>{
+  canvas=document.getElementById("scene");
+  ctx=canvas.getContext("2d");
+  viewport=document.getElementById("viewport");
+  UI.buildAnswerButtons();
+  bindInput();
+
+  // prilagoditev velikosti canvasa wrapperju
+  const ro=new ResizeObserver(()=>{ if(canvas.width) R.resize(); });
+  ro.observe(viewport);
+  window.addEventListener("resize", ()=>R.resize());
+
+  // gumbi
+  document.getElementById("startBtn").addEventListener("click", ()=>Game.start());
+  applyLang4();
+  document.getElementById("soundBtn").addEventListener("click", (e)=>{
+    const on=!Audio.isEnabled();
+    Audio.setEnabled(on);
+    e.target.textContent= on?T('soundOn'):T('soundOff');
+    e.target.setAttribute("aria-pressed", String(on));
+  });
+
+  // začetni render (statična scena za ozadje pred startom)
+  Level.build(13);
+  player.x=Level.start.x; player.y=Level.start.y; player.angle=Level.start.angle;
+  R.resize();
+  requestAnimationFrame(function preview(t){
+    if(Game.state==="start"){ R.render(t); requestAnimationFrame(preview); }
+  });
+});
+</script>
+<script>
+/* GasLab integration bridge — reports the result to the parent engine. */
+(function(){
+  var endEl=document.getElementById('endScreen');
+  if(!endEl) return;
+  function report(){
+    if(endEl.classList.contains('hidden')) return;
+    var g=function(id){var e=document.getElementById(id);return e?e.textContent:'';};
+    var score=parseInt(g('endScore'),10)||0;
+    var solved=parseInt(g('endSolved'),10)||0;
+    var success=/pobeg|escap/i.test(g('endTitle'));
+    try{ parent.postMessage({type:'gaslab:end',game:'evacuation',score:score,solved:solved,success:success},'*'); }catch(e){}
+  }
+  new MutationObserver(report).observe(endEl,{attributes:true,attributeFilter:['class']});
+})();
+</script>
+</body>
+</html>

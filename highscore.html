@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GasLab – Lestvica najboljših</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap">
+    <!-- Glava z brand logotipom -->
+    <div class="topbar">
+      <span class="brand-plate"><img class="brand-logo" src="assets/gaslab-logo.png" alt="GasLab"></span>
+      <span class="spacer"></span>
+      <a class="btn ghost" href="admin-export.html" title="Administrator">🔐 Admin</a>
+    </div>
+
+    <!-- Polni prikaz ene lestvice (ko je stran odprta z ?board=...) -->
+    <div id="single-view" hidden>
+      <h1 id="single-title"></h1>
+      <p class="sub">Celotna lestvica – vsi rezultati.</p>
+      <div class="panel"><table class="lb" id="single-table"></table></div>
+      <p class="center" style="margin-top:24px"><a class="btn ghost" href="highscore.html">← Nazaj na lestvico</a></p>
+    </div>
+
+    <!-- Glavni prikaz: pregled vseh lestvic -->
+    <div id="overview">
+      <h1>Lestvica <b>najboljših</b></h1>
+      <p class="sub">Najboljši rezultati po igrah in skupni seštevek. Prikazanih je top 10 – celotno lestvico odpreš v novem oknu.</p>
+
+      <div class="grid boards" id="boards"></div>
+
+      <div class="center" style="margin-top:34px">
+        <button class="btn primary lg" id="play">▶ Igraj</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Izbira načina registracije -->
+  <div class="modal" id="chooser">
+    <div class="box">
+      <h2>Kako želiš igrati?</h2>
+      <p class="note" style="margin-top:8px">Izberi način prijave. V šolah uporabi anonimno prijavo.</p>
+      <div class="opt">
+        <a class="btn primary lg" href="register-anonymous.html">🙈 Anonimna prijava <span class="note" style="color:rgba(255,255,255,.8);font-weight:400">(samo psevdonim)</span></a>
+        <a class="btn ghost lg" href="register-full.html">📝 Polna registracija <span class="note" style="font-weight:400">(za dogodke)</span></a>
+        <button class="btn ghost" id="chooser-close">Prekliči</button>
+      </div>
+    </div>
+  </div>
+
+  <img class="eu-credit" src="assets/logoti_LAS.png" alt="Sofinancira Evropska unija — LAS Obsotelje in Kozjansko">
+
+  <script src="accounts.js"></script>
+  <script>
+  /* Pomožne funkcije za izris ----------------------------------------------*/
+  function esc(s){ return String(s==null?"":s).replace(/[<>&]/g,function(c){return {"<":"&lt;",">":"&gt;","&":"&amp;"}[c];}); }
+
+  function rowsHTML(rows){
+    if(!rows.length) return '<tr><td class="lb-empty" colspan="4">Še ni rezultatov – bodi prvi!</td></tr>';
+    return rows.map(function(r,i){
+      var rank = i+1;
+      var badge = rank<=3 ? '<span class="badge">'+rank+'</span>' : rank;
+      return '<tr class="r'+rank+'">'+
+        '<td class="rank">'+badge+'</td>'+
+        '<td class="nick">'+esc(r.pseudonym)+'</td>'+
+        '<td class="pts">'+r.points+'</td>'+
+        '<td class="date">'+GLAccounts.fmtDate(r.date)+'</td>'+
+      '</tr>';
+    }).join("");
+  }
+  function tableHTML(rows){
+    return '<thead><tr><th>#</th><th>Psevdonim</th><th style="text-align:right">Točke</th><th style="text-align:right">Datum</th></tr></thead><tbody>'+rowsHTML(rows)+'</tbody>';
+  }
+
+  /* Pregled vseh lestvic ----------------------------------------------------*/
+  function renderOverview(){
+    var boards = document.getElementById("boards");
+    // skupni rezultat (prikazan najprej, čez celo širino)
+    var html = '<div class="panel total">'+
+        '<div class="panel-head"><span class="ic">🏆</span><h2>Skupni rezultat (vse igre)</h2>'+
+        '<a class="full" href="highscore.html?board=total" target="_blank" rel="noopener">Cela lestvica ↗</a></div>'+
+        '<table class="lb">'+tableHTML(GLAccounts.leaderboardTotal(10))+'</table></div>';
+    // posamezne igre
+    GLAccounts.GAMES.forEach(function(g){
+      html += '<div class="panel">'+
+        '<div class="panel-head"><span class="ic">'+g.icon+'</span><h2>'+g.name+'</h2>'+
+        '<a class="full" href="highscore.html?board='+g.id+'" target="_blank" rel="noopener">Cela lestvica ↗</a></div>'+
+        '<table class="lb">'+tableHTML(GLAccounts.leaderboard(g.id,10))+'</table></div>';
+    });
+    boards.innerHTML = html;
+  }
+
+  /* Polni prikaz ene kategorije (novo okno) --------------------------------*/
+  function renderSingle(board){
+    document.getElementById("overview").hidden = true;
+    document.getElementById("single-view").hidden = false;
+    var title, rows;
+    if(board==="total"){ title="Skupni rezultat – vse igre"; rows=GLAccounts.leaderboardTotal(); }
+    else { title=GLAccounts.gameName(board); rows=GLAccounts.leaderboard(board); }
+    document.getElementById("single-title").innerHTML = "Lestvica: <b>"+esc(title)+"</b>";
+    document.getElementById("single-table").innerHTML = tableHTML(rows);
+    document.title = "GasLab – "+title;
+  }
+
+  /* Zagon -------------------------------------------------------------------*/
+  var params = new URLSearchParams(location.search);
+  var board = params.get("board");
+  var valid = ["total"].concat(GLAccounts.GAME_IDS);
+  if(board && valid.indexOf(board)!==-1){ renderSingle(board); }
+  else { renderOverview(); }
+
+  // CTA -> izbira registracije
+  var chooser = document.getElementById("chooser");
+  var playBtn = document.getElementById("play");
+  if(playBtn){
+    playBtn.addEventListener("click", function(){ chooser.classList.add("open"); });
+    document.getElementById("chooser-close").addEventListener("click", function(){ chooser.classList.remove("open"); });
+    chooser.addEventListener("click", function(e){ if(e.target===chooser) chooser.classList.remove("open"); });
+  }
+  </script>
+</body>
+</html>

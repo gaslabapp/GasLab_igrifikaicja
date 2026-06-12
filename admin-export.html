@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GasLab – Administrator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <a class="brand-plate" href="highscore.html"><img class="brand-logo" src="assets/gaslab-logo.png" alt="GasLab"></a>
+      <span class="spacer"></span>
+      <span class="tag">Administrator</span>
+    </div>
+
+    <!-- Prijava administratorja -->
+    <div id="gate">
+      <h1>Administrator <b>· izvoz</b></h1>
+      <p class="sub">Vnesi administratorsko geslo za dostop do izvoza podatkov.</p>
+      <div class="formcard" style="max-width:460px">
+        <div class="field">
+          <label for="apass">Administratorsko geslo</label>
+          <input id="apass" type="password" autocomplete="off" autofocus>
+        </div>
+        <div class="err" id="aerr"></div>
+        <button class="btn primary lg" id="alogin" style="width:100%; justify-content:center">Vstopi</button>
+        <p class="note" style="margin-top:16px">Privzeto geslo: <b>gaslab-admin</b> — spremeni ga v <code>admin-export.html</code> (konstanta <code>ADMIN_PASSWORD</code>). Za produkcijo uporabi strežniško zaščito.</p>
+      </div>
+    </div>
+
+    <!-- Pogled administratorja -->
+    <div id="panelview" hidden>
+      <h1>Izvoz <b>podatkov</b></h1>
+      <p class="sub" id="counts"></p>
+
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+        <div class="panel">
+          <div class="panel-head"><span class="ic">📝</span><h2>Registrirani uporabniki</h2></div>
+          <p class="note">Polna registracija – z osebnimi podatki in GDPR privolitvijo.</p>
+          <div class="row" style="margin-top:12px">
+            <button class="btn primary" data-csv="users-full">CSV</button>
+            <button class="btn ghost" data-json="users-full">JSON</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span class="ic">🙈</span><h2>Anonimni uporabniki</h2></div>
+          <p class="note">Samo psevdonim in datum – brez osebnih podatkov.</p>
+          <div class="row" style="margin-top:12px">
+            <button class="btn primary" data-csv="users-anon">CSV</button>
+            <button class="btn ghost" data-json="users-anon">JSON</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span class="ic">🎯</span><h2>Rezultati posameznih iger</h2></div>
+          <p class="note">Najboljši rezultat na uporabnika in igro.</p>
+          <div class="row" style="margin-top:12px">
+            <button class="btn primary" data-csv="scores">CSV</button>
+            <button class="btn ghost" data-json="scores">JSON</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span class="ic">🏆</span><h2>Skupni rezultati</h2></div>
+          <p class="note">Seštevek najboljših rezultatov vseh iger na uporabnika.</p>
+          <div class="row" style="margin-top:12px">
+            <button class="btn primary" data-csv="totals">CSV</button>
+            <button class="btn ghost" data-json="totals">JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:20px">
+        <div class="panel-head"><span class="ic">💾</span><h2>Varnostna kopija (vse)</h2></div>
+        <p class="note">Celoten izvoz uporabnikov in rezultatov v eni JSON datoteki (za arhiv ali migracijo na strežnik).</p>
+        <div class="row" style="margin-top:12px">
+          <button class="btn ghost" id="exp-all">Izvozi vse (JSON)</button>
+          <button class="btn ghost" id="logout-admin">Odjava</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <img class="eu-credit" src="assets/logoti_LAS.png" alt="Sofinancira Evropska unija — LAS Obsotelje in Kozjansko">
+
+  <script src="accounts.js"></script>
+  <script>
+  /* === Administratorsko geslo – SPREMENI pred uporabo! ====================
+     Opomba: to je preprosta zaščita na strani odjemalca (client-side) in
+     NI varna pred tehnično podkovanim uporabnikom. Za pravo zaščito izvoza
+     uporabi strežniško avtentikacijo. ===================================== */
+  var ADMIN_PASSWORD = "gaslab-admin";
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  function openPanel(){
+    $("gate").hidden = true;
+    $("panelview").hidden = false;
+    var c = GLAccounts.counts();
+    var a = GLAccounts.avgCompletionTime();
+    var avgTxt;
+    if (a.nAllFour > 0) {
+      avgTxt = "⏱ Povprečni čas za vse 4 igre: <b>" + GLAccounts.fmtDuration(a.avgAllFour) +
+               "</b> (" + a.nAllFour + " igralcev z vsemi štirimi)";
+    } else if (a.nAny > 0) {
+      avgTxt = "⏱ Povprečni čas (delno odigrano): <b>" + GLAccounts.fmtDuration(a.avgAny) +
+               "</b> (" + a.nAny + " igralcev)";
+    } else {
+      avgTxt = "⏱ Povprečni čas: ni podatka";
+    }
+    $("counts").innerHTML = "Uporabnikov: " + c.usersTotal +
+      "  ·  registriranih: " + c.full + "  ·  anonimnih: " + c.anon +
+      "  ·  zabeleženih rezultatov: " + c.scores + "<br>" + avgTxt;
+  }
+  function login(){
+    if($("apass").value === ADMIN_PASSWORD){ openPanel(); }
+    else { $("aerr").textContent = "Napačno geslo."; $("apass").focus(); }
+  }
+  $("alogin").addEventListener("click", login);
+  $("apass").addEventListener("keydown", function(e){ if(e.key==="Enter") login(); });
+
+  // izvozni gumbi
+  document.querySelectorAll("[data-csv]").forEach(function(b){
+    b.addEventListener("click", function(){ GLAccounts.exportCSV(b.getAttribute("data-csv")); });
+  });
+  document.querySelectorAll("[data-json]").forEach(function(b){
+    b.addEventListener("click", function(){ GLAccounts.exportJSON(b.getAttribute("data-json")); });
+  });
+  $("exp-all").addEventListener("click", function(){ GLAccounts.exportAllJSON(); });
+  $("logout-admin").addEventListener("click", function(){ location.reload(); });
+  </script>
+</body>
+</html>

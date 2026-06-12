@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>GasLab — Glavni meni</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   GasLab — Design tokens (CGP)
+   ============================================================ */
+:root{
+  --red:#ED3237;            /* GasLab red */
+  --red-dark:#c41f24;
+  --ink:#373435;            /* GasLab dark grey */
+  --ink-2:#2a2829;
+  --ink-3:#1d1b1c;
+  --paper:#ffffff;
+  --ok:#27c08a;             /* correct (functional, not brand) */
+  --warn:#ffb020;
+  --font: "Open Sans","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --r-sm:8px; --r-md:14px; --r-lg:22px; --r-pill:999px;
+  --shadow-1:0 2px 6px rgba(0,0,0,.18);
+  --shadow-2:0 8px 24px rgba(0,0,0,.28);
+  --shadow-3:0 18px 50px rgba(0,0,0,.45);
+  --ring:0 0 0 3px rgba(237,50,55,.35);
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; font-family:var(--font); color:var(--paper);
+  background:
+    radial-gradient(1200px 700px at 78% -10%, rgba(237,50,55,.20), transparent 60%),
+    radial-gradient(900px 600px at 10% 110%, rgba(237,50,55,.10), transparent 55%),
+    linear-gradient(160deg,var(--ink-2),var(--ink-3));
+  overflow:hidden; touch-action:none; -webkit-user-select:none; user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+
+/* ============================================================
+   Stage — fixed 1920x1080 canvas, scaled to fit any 16:9 screen
+   ============================================================ */
+#viewport{position:fixed; inset:0; display:grid; place-items:center; overflow:hidden}
+#stage{
+  position:relative; width:1920px; height:1080px; transform-origin:center center;
+  background:linear-gradient(160deg,var(--ink-2),var(--ink-3));
+}
+
+/* ---- Ember texture (cheap, GPU-light) ---- */
+.embers{position:absolute; inset:0; pointer-events:none; opacity:.5; z-index:0}
+.embers span{position:absolute; bottom:-20px; width:6px; height:6px; border-radius:50%;
+  background:radial-gradient(circle,#ffce8a,var(--red)); filter:blur(.4px);
+  animation:rise linear infinite}
+@keyframes rise{0%{transform:translateY(0) scale(1);opacity:0}
+  10%{opacity:.9}100%{transform:translateY(-1140px) scale(.3);opacity:0}}
+
+/* ============================================================
+   App bar
+   ============================================================ */
+#appbar{position:absolute; top:0; left:0; right:0; height:108px; z-index:30;
+  display:flex; align-items:center; gap:24px; padding:0 36px;
+  background:linear-gradient(180deg, rgba(29,27,28,.92), rgba(29,27,28,.55) 70%, transparent);
+}
+.brand-plate{display:flex; align-items:center; gap:14px; background:var(--paper);
+  padding:12px 22px 12px 16px; border-radius:var(--r-pill); box-shadow:var(--shadow-2)}
+.brand-plate svg{display:block; height:52px; width:auto}
+.brand-logo{display:block; height:52px; width:auto}
+.appbar-spacer{flex:1}
+
+.hud{display:flex; align-items:center; gap:14px}
+.chip{display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+  background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12);
+  border-radius:var(--r-md); padding:10px 18px; min-width:140px}
+.chip .k{font-size:13px; letter-spacing:.14em; text-transform:uppercase; opacity:.7; font-weight:700}
+.chip .v{font-size:30px; font-weight:800; line-height:1; font-variant-numeric:tabular-nums}
+.chip.score .v{color:#fff}
+.chip.time .v{color:#fff}
+.chip.time.low .v{color:var(--red); animation:pulse .8s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.12)}}
+
+.iconbtn{width:60px; height:60px; border-radius:var(--r-md); border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.08); color:#fff; font-size:26px; cursor:pointer; transition:.15s}
+.iconbtn:hover{background:rgba(255,255,255,.16)}
+.iconbtn:active{transform:scale(.94)}
+
+.lang{display:flex; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16);
+  border-radius:var(--r-pill); overflow:hidden}
+.lang button{background:transparent; border:0; color:#fff; padding:14px 18px; font-family:var(--font);
+  font-weight:800; font-size:16px; letter-spacing:.06em; cursor:pointer; opacity:.55; transition:.15s}
+.lang button.on{background:var(--red); opacity:1}
+
+/* Top time progress bar */
+#timebar{position:absolute; left:0; right:0; top:108px; height:6px; z-index:29; background:rgba(255,255,255,.08)}
+#timebar > i{display:block; height:100%; width:100%; background:linear-gradient(90deg,var(--red),#ff7a3c);
+  transform-origin:left; transition:transform 1s linear}
+#timebar.low > i{background:var(--red)}
+
+/* ============================================================
+   Screens
+   ============================================================ */
+.screen{position:absolute; inset:0; z-index:10}
+[hidden]{display:none!important}
+
+/* ---- Menu ---- */
+#menu{display:flex; flex-direction:column; padding:150px 80px 70px; z-index:20}
+.menu-head h1{font-size:64px; font-weight:800; margin:0; letter-spacing:-.5px}
+.menu-head h1 b{color:var(--red)}
+.menu-head p{font-size:24px; opacity:.78; margin:10px 0 0; max-width:1100px}
+.menu-grid{margin-top:48px; display:grid; grid-template-columns:repeat(3,1fr); gap:34px}
+.card{position:relative; background:linear-gradient(165deg, rgba(255,255,255,.07), rgba(255,255,255,.03));
+  border:1px solid rgba(255,255,255,.12); border-radius:var(--r-lg); padding:38px 34px; min-height:330px;
+  display:flex; flex-direction:column; cursor:pointer; overflow:hidden; transition:transform .18s, box-shadow .18s, border-color .18s;
+  opacity:0; transform:translateY(26px); animation:cardin .5s forwards}
+@keyframes cardin{to{opacity:1; transform:none}}
+.card:hover{transform:translateY(-8px); box-shadow:var(--shadow-3); border-color:rgba(237,50,55,.6)}
+.card::after{content:""; position:absolute; right:-60px; top:-60px; width:200px; height:200px; border-radius:50%;
+  background:radial-gradient(circle,rgba(237,50,55,.35),transparent 70%); opacity:.8}
+.card .ic{width:96px; height:96px; border-radius:22px; display:grid; place-items:center; font-size:54px;
+  background:var(--red); box-shadow:var(--shadow-2); margin-bottom:24px}
+.card h2{font-size:30px; font-weight:800; margin:0 0 10px}
+.card p{font-size:18px; line-height:1.45; opacity:.8; margin:0; flex:1}
+.card .best{margin-top:18px; font-size:15px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; opacity:.65}
+.card.done{cursor:default}
+.card.done:hover{transform:none; box-shadow:none; border-color:rgba(255,255,255,.12)}
+.card.done .ic{background:rgba(255,255,255,.12)}
+.card.soon{cursor:default; opacity:.55}
+.card.soon:hover{transform:none; box-shadow:none; border-color:rgba(255,255,255,.12)}
+.stamp{position:absolute; top:26px; right:26px; z-index:2; font-weight:800; font-size:14px; letter-spacing:.14em;
+  text-transform:uppercase; padding:8px 14px; border-radius:var(--r-pill)}
+.stamp.ok{background:var(--ok); color:#063}
+.stamp.soon{background:rgba(255,255,255,.14); color:#fff}
+.card.done .veil{position:absolute; inset:0; background:rgba(20,18,19,.45); z-index:1}
+
+.menu-foot{margin-top:auto; padding-top:40px; display:flex; align-items:center; gap:24px}
+.btn{font-family:var(--font); font-weight:800; font-size:22px; letter-spacing:.04em; border:0; cursor:pointer;
+  border-radius:var(--r-pill); padding:18px 40px; transition:.15s; color:#fff}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--red); box-shadow:0 10px 26px rgba(237,50,55,.4)}
+.btn.primary:hover{background:var(--red-dark)}
+.btn.ghost{background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.2)}
+.btn.appbar-replay{font-size:16px; padding:14px 22px; white-space:nowrap; box-shadow:none}
+.btn[disabled]{opacity:.4; cursor:default; box-shadow:none}
+.menu-head{position:relative; padding-right:360px}
+.menu-head .gtot.menu-total-top{position:absolute; top:0; right:0; text-align:right}
+.menu-head .gtot .k{font-size:14px; letter-spacing:.16em; text-transform:uppercase; opacity:.6; font-weight:700}
+.menu-head .gtot .v{font-size:40px; font-weight:800; color:var(--red)}
+
+/* ---- Game board ---- */
+#game{display:flex; flex-direction:column}
+#board{position:absolute; left:0; right:0; top:114px; bottom:188px; overflow:hidden; z-index:5}
+#bg{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center}
+#scene-title{position:absolute; top:24px; left:50%; transform:translateX(-50%); z-index:8;
+  background:rgba(29,27,28,.78); padding:12px 28px; border-radius:var(--r-pill); font-size:24px; font-weight:800;
+  letter-spacing:.02em; box-shadow:var(--shadow-2)}
+.zone{position:absolute; z-index:6}
+.zone img{width:100%; height:auto; display:block; filter:drop-shadow(0 8px 16px rgba(0,0,0,.45));
+  transition:transform .2s}
+.zone.found img{animation:found .5s}
+@keyframes found{0%{transform:scale(1)}40%{transform:scale(1.16)}100%{transform:scale(1.06)}}
+.zone .halo{position:absolute; inset:-12%; border-radius:50%; pointer-events:none; opacity:0;
+  box-shadow:0 0 0 4px var(--ok), 0 0 36px 6px rgba(39,192,138,.6)}
+.zone.found .halo{animation:halo .6s ease-out forwards}
+@keyframes halo{0%{opacity:0; transform:scale(.6)}30%{opacity:1}100%{opacity:.0; transform:scale(1.25)}}
+.zone .label{position:absolute; left:50%; top:-14px; transform:translate(-50%,-100%) scale(.8);
+  white-space:nowrap; background:var(--ok); color:#043; font-weight:800; font-size:16px; padding:6px 12px;
+  border-radius:var(--r-pill); opacity:0; pointer-events:none; box-shadow:var(--shadow-1)}
+.zone.found .label{animation:lbl .4s .15s forwards}
+@keyframes lbl{to{opacity:1; transform:translate(-50%,-100%) scale(1)}}
+
+
+/* Card zones (Game 2 Level 2 — fire types) */
+.zone.card{background:rgba(255,255,255,.05); border:2px solid rgba(255,255,255,.16); border-radius:16px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+  transition:border-color .25s, background .25s, box-shadow .25s}
+.zone.card .zone-icon{font-size:64px; line-height:1; pointer-events:none;
+  filter:drop-shadow(0 4px 12px rgba(0,0,0,.6))}
+.zone.card img{width:60%; height:auto; filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+.zone.card .label{position:static; transform:none; opacity:1; background:transparent; color:rgba(255,255,255,.85);
+  margin-top:4px; font-size:20px; font-weight:700; pointer-events:none; box-shadow:none;
+  white-space:normal; text-align:center; line-height:1.2}
+.zone.card.found{border-color:var(--ok); background:rgba(39,192,138,.10); box-shadow:0 0 24px rgba(39,192,138,.2)}
+.zone.card.found .label{color:var(--ok)}
+.zone.card.found::after{content:'\2713'; position:absolute; top:12px; right:16px; font-size:36px;
+  color:var(--ok); font-weight:800; line-height:1}
+
+/* Target zones (Game 2 Level 1 — extinguisher parts) */
+.zone.target{border:3px dashed rgba(255,255,255,.28); border-radius:50%; display:grid; place-items:center;
+  aspect-ratio:1; background:rgba(237,50,55,.06); transition:border-color .25s, background .25s}
+.zone.target .zone-num{font-size:38px; font-weight:800; color:rgba(255,255,255,.22); pointer-events:none;
+  transition:color .3s, transform .3s}
+.zone.target .label{top:auto; bottom:-6px; transform:translate(-50%,100%) scale(.78);
+  white-space:nowrap; font-size:14px}
+.zone.target.found{border-color:var(--ok); background:rgba(39,192,138,.12); border-style:solid}
+.zone.target.found .zone-num{color:var(--ok); transform:scale(1.15)}
+.zone.target.found .label{animation:lbl .4s .1s forwards}
+
+/* Tool with icon + text label */
+.tool-label{display:block; font-size:15px; font-weight:800; color:rgba(255,255,255,.9);
+  margin-top:2px; letter-spacing:.04em; line-height:1}
+.tool-ghost .tool-label{font-size:16px}
+
+/* Spot zones / mark coloring (Game 3 — earthquake) */
+.zone.target.found[data-mark="x"] .zone-num{color:var(--red)}
+.zone.target.found[data-mark="check"] .zone-num{color:var(--ok)}
+.zone.target.found[data-mark="x"]{border-color:var(--red); background:rgba(237,50,55,.12)}
+.tool[data-mark="check"] .num, .tool-ghost[data-mark="check"] .num{color:var(--ok)}
+.tool[data-mark="x"] .num, .tool-ghost[data-mark="x"] .num{color:var(--red)}
+.tool .num{font-size:54px}
+
+/* ---- Toolbox tray ---- */
+#tray{position:absolute; left:0; right:0; bottom:0; height:188px; z-index:25;
+  background:linear-gradient(180deg, rgba(29,27,28,.55), var(--ink-3) 55%);
+  border-top:4px solid var(--red); display:flex; align-items:center; padding:0 40px; gap:30px}
+#tray .tray-label{font-weight:800; text-transform:uppercase; letter-spacing:.16em; font-size:16px; opacity:.7;
+  writing-mode:vertical-rl; transform:rotate(180deg); height:120px; display:grid; place-items:center;
+  border-right:1px solid rgba(255,255,255,.14); padding-right:24px}
+#tools{display:flex; align-items:center; gap:26px; flex:1; height:100%; padding:18px 0}
+.tool{position:relative; width:118px; height:118px; border-radius:var(--r-md); background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.14); display:grid; place-items:center; cursor:grab; touch-action:none;
+  transition:transform .12s, box-shadow .12s, background .12s}
+.tool:hover{background:rgba(255,255,255,.12); box-shadow:var(--shadow-2)}
+.tool img{width:74px; height:74px; object-fit:contain; pointer-events:none;
+  filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))}
+.tool .num{font-size:46px; font-weight:800; color:#fff}
+.tool.dragging{opacity:.25}
+.tool-ghost{position:fixed; z-index:9999; pointer-events:none; width:118px; height:118px; border-radius:var(--r-md);
+  display:grid; place-items:center; background:rgba(237,50,55,.18); border:2px solid var(--red);
+  box-shadow:var(--shadow-3); transform:translate(-50%,-50%) scale(1.05)}
+.tool-ghost img{width:80px; height:80px; object-fit:contain}
+.tool-ghost .num{font-size:50px; font-weight:800; color:#fff}
+
+#tray-msg{margin-left:auto; max-width:520px; font-size:18px; line-height:1.4; opacity:.85; text-align:right}
+
+/* ---- Floating score popups ---- */
+.popup{position:fixed; z-index:9998; font-weight:800; font-size:42px; pointer-events:none;
+  text-shadow:0 2px 8px rgba(0,0,0,.5); animation:pop 1s ease-out forwards}
+.popup.plus{color:var(--ok)} .popup.minus{color:var(--red)}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(.6); opacity:0}
+  20%{opacity:1; transform:translate(-50%,-90%) scale(1.1)}
+  100%{opacity:0; transform:translate(-50%,-170%) scale(1)}}
+
+/* ---- Overlay (instructions / results) ---- */
+#overlay{position:absolute; inset:0; z-index:60; display:grid; place-items:center;
+  background:rgba(15,13,14,.72); backdrop-filter:blur(3px)}
+#overlay[hidden]{display:none}
+.panel{width:760px; max-width:86%; background:linear-gradient(165deg,var(--ink-2),var(--ink-3));
+  border:1px solid rgba(255,255,255,.14); border-radius:var(--r-lg); box-shadow:var(--shadow-3);
+  padding:54px 56px; text-align:center; animation:panelin .35s ease-out}
+@keyframes panelin{from{transform:translateY(24px) scale(.97); opacity:0}to{transform:none; opacity:1}}
+.panel .ic{width:120px; height:120px; border-radius:50%; margin:0 auto 26px; display:grid; place-items:center;
+  font-size:62px; background:var(--red); box-shadow:var(--shadow-2)}
+.panel h2{font-size:44px; font-weight:800; margin:0 0 16px}
+.panel p{font-size:22px; line-height:1.5; opacity:.85; margin:0 auto 30px; max-width:560px}
+.panel .stats{display:flex; justify-content:center; gap:42px; margin:0 0 34px}
+.panel .stats div{text-align:center}
+.panel .stats .k{font-size:14px; letter-spacing:.14em; text-transform:uppercase; opacity:.6; font-weight:700}
+.panel .stats .v{font-size:46px; font-weight:800; color:#fff}
+.panel .stats .v.red{color:var(--red)}
+.panel .actions{display:flex; gap:18px; justify-content:center}
+.fade{animation:fade .25s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+/* External game (Game 4 — evacuation iframe) */
+#ext{z-index:15; background:#000}
+#ext-frame{position:absolute; inset:0; width:100%; height:100%; border:0; display:block}
+#ext-close{position:absolute; top:18px; right:18px; z-index:16; background:var(--red);
+  border-color:var(--red-dark); box-shadow:var(--shadow-2)}
+#ext-close:hover{background:var(--red-dark)}
+
+.eu-credit{ position:absolute; right:20px; bottom:14px; height:102px; width:auto; opacity:.5; pointer-events:none; z-index:30; }
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+  <div class="embers" id="embers"></div>
+  <header id="appbar">
+    <div class="brand-plate" aria-label="GasLab">
+     <img src="images/gaslab-logo.png" alt="GasLab logo" class="brand-logo">
+	</div>
+    <div class="appbar-spacer"></div>
+    <button class="btn ghost appbar-replay" id="btn-replay-all" hidden data-i18n="ui.playAgain">Igraj vse znova</button>
+    <div class="lang" id="lang">
+      <button data-lang="sl" class="on">SL</button>
+      <button data-lang="en">EN</button>
+    </div>
+  </header>
+  <section class="screen" id="menu">
+    <div class="menu-head">
+      <div class="gtot menu-total-top">
+        <div class="k" data-i18n="ui.sumAll">Skupaj vseh iger</div>
+        <div class="v"><span id="sum-all">0</span></div>
+      </div>
+      <h1 data-i18n-html="ui.menuTitle">Izberi <b>igro</b></h1>
+      <p data-i18n="ui.menuSubtitle">Štiri izobraževalne igre o požarni varnosti.</p>
+    </div>
+    <div class="menu-grid" id="menu-grid"></div>
+    <div class="menu-foot">
+    </div>
+  </section>
+  <img class="eu-credit" src="images/logoti_LAS.png" alt="Sofinancira Evropska unija — LAS Obsotelje in Kozjansko">
+  <div id="overlay" hidden><div class="panel" id="panel"></div></div>
+</div></div>
+<script>
+"use strict";
+const I18N = {
+  sl:{
+    ui:{ menuTitle:'Izberi <b>igro</b>', menuSubtitle:'Izobraževalne igre o požarni varnosti. Izberi igro za začetek.',
+      score:'Rezultat', time:'Čas', best:'Najboljši', globalBest:'Najboljši skupni', sumAll:'Skupaj vseh iger', replay:'Igraj znova', toolbox:'Orodjarna',
+      playAgain:'Igraj vse znova', backToMenu:'Nazaj na meni', completed:'Opravljeno', comingSoon:'Kmalu',
+      start:'Začni', ready:'Pripravljen?', wellDone:'Bravo!', timeUp:'Čas je potekel!',
+      finalScore:'Rezultat', timeBonus:'Časovni bonus', total:'Skupaj', solved:'Rešeni scenariji',
+      foundAll:'Vse pravilno rešeno!', tryNext:'Poskusi naslednjo igro.' },
+    games:{
+      causes:{ title:'Nevarnosti za požar', desc:'Poišči predmete, ki bi lahko povzročili požar, in jih označi z lupo.',
+        instruction:'Z lupo poišči požarne nevarnosti v vsakem prostoru. Povleci lupo iz orodjarne na predmet, za katerega misliš, da predstavlja tveganje. Pravilno = +10, napačno = −10.',
+        levels:{
+          kitchen:{ name:'Kuhinja', zones:{ oil:'Lonec z vrelim oljem', candle:'Goreča sveča', toaster:'Vključen grelnik' } },
+          living:{ name:'Dnevna soba', zones:{ cig:'Tleča cigareta', wreath:'Adventni venček s svečkami', tree:'Suha jelka ob viru toplote' } },
+          garage:{ name:'Garaža', zones:{ petrol:'Odprta posoda z bencinom', grinder:'Kotna brusilka (iskre)', heater:'Plinski grelec' } }
+        }},
+      extinguisher:{ title:'Gasilni aparat', desc:'Spoznaj dele gasilnega aparata in pravilno gašenje različnih vrst požarov.',
+        instruction:'V prvi stopnji označi dele gasilnega aparata v pravem vrstnem redu (1→4). V drugi stopnji povleci pravilni gasilni aparat na prikazani tip požara. Pravilno = +10, napačno = −10.',
+        levels:{
+          parts:{ name:'Deli gasilnega aparata', zones:{ pin:'Izvleci varovalo', hose:'Usmeri cev na ogenj', lever:'Stisni ročico', nozzle:'Pomikaj od strani do strani' } },
+          types:{ name:'Vrste požarov', zones:{ electric:'Elektromotor', pc:'Računalniški zaslon', wood:'Les', paper:'Papir', diesel:'Dizelsko gorivo', butane:'Butan plin' } }
+        }},
+      earthquake:{ title:'Potres', desc:'Označi varna in nevarna mesta za zaklon med potresom.',
+        instruction:'V vsakem prostoru z znakom ✓ označi varno mesto za zaklon in z znakom ✗ nevarno mesto. Povleci znaka iz orodjarne. Pravilno = +10, napačno = −10.',
+        levels:{
+          kitchen:{ name:'Kuhinja', zones:{ safe:'Pod mizo, stran od okna', danger:'Ob plinskem štedilniku' } },
+          classroom:{ name:'Učilnica', zones:{ safe:'Pod šolsko mizo', danger:'Pod polico s knjigami' } },
+          office:{ name:'Pisarna', zones:{ safe:'Pod pisalno mizo', danger:'Ob steklenem oknu' } },
+          hospital:{ name:'Bolniška soba', zones:{ safe:'V postelji, zaščiti glavo', danger:'Ob oknu / infuziji' } },
+          hotel:{ name:'Hotelska soba', zones:{ safe:'V postelji z vzglavnikom', danger:'Ob velikem ogledalu' } },
+          hallway:{ name:'Hodnik', zones:{ safe:'Ob notranji nosilni steni', danger:'Ob oknu / pod lučjo' } }
+        }},
+      evacuation:{ title:'Evakuacija iz goreče stavbe', desc:'Pobegni iz goreče stavbe: sledi zelenim oznakam IZHOD in se pri vsakih vratih pravilno odloči. 3D pogled.' }
+    }
+  },
+  en:{
+    ui:{ menuTitle:'Choose a <b>game</b>', menuSubtitle:'Educational fire-safety games. Pick one to begin.',
+      score:'Score', time:'Time', best:'Best', globalBest:'Best total', sumAll:'All games total', replay:'Play again', toolbox:'Toolbox',
+      playAgain:'Play all again', backToMenu:'Back to menu', completed:'Completed', comingSoon:'Coming soon',
+      start:'Start', ready:'Ready?', wellDone:'Well done!', timeUp:"Time's up!",
+      finalScore:'Score', timeBonus:'Time bonus', total:'Total', solved:'Solved scenarios',
+      foundAll:'Everything solved correctly!', tryNext:'Try the next game.' },
+    games:{
+      causes:{ title:'Fire hazards', desc:'Find the objects that could start a fire and mark them with the magnifier.',
+        instruction:'Use the magnifier to find fire hazards in each room. Drag it from the toolbox onto an object you think is a risk. Correct = +10, wrong = −10.',
+        levels:{
+          kitchen:{ name:'Kitchen', zones:{ oil:'Pot of boiling oil', candle:'Lit candle', toaster:'Switched-on heater' } },
+          living:{ name:'Living room', zones:{ cig:'Smouldering cigarette', wreath:'Advent wreath with candles', tree:'Dry tree near a heat source' } },
+          garage:{ name:'Garage', zones:{ petrol:'Open petrol container', grinder:'Angle grinder (sparks)', heater:'Gas heater' } }
+        }},
+      extinguisher:{ title:'Fire extinguisher', desc:'Learn the parts of a fire extinguisher and match the correct type to each fire.',
+        instruction:'In the first stage, label the extinguisher parts in order (1→4). In the second, drag the correct extinguisher type onto each fire. Correct = +10, wrong = −10.',
+        levels:{
+          parts:{ name:'Parts of a fire extinguisher', zones:{ pin:'Pull the safety pin', hose:'Aim at the base of the fire', lever:'Squeeze the handle', nozzle:'Sweep side to side' } },
+          types:{ name:'Types of fire', zones:{ electric:'Electric motor', pc:'PC screen', wood:'Wood', paper:'Paper', diesel:'Diesel fuel', butane:'Butane gas' } }
+        }},
+      earthquake:{ title:'Earthquake', desc:'Mark safe and unsafe places to shelter during an earthquake.',
+        instruction:'In each room, mark the safe shelter spot with ✓ and the dangerous spot with ✗. Drag the marks from the toolbox. Correct = +10, wrong = −10.',
+        levels:{
+          kitchen:{ name:'Kitchen', zones:{ safe:'Under the table, away from the window', danger:'By the gas stove' } },
+          classroom:{ name:'Classroom', zones:{ safe:'Under the desk', danger:'Under the bookshelf' } },
+          office:{ name:'Office', zones:{ safe:'Under the desk', danger:'By the glass window' } },
+          hospital:{ name:'Hospital room', zones:{ safe:'In bed, protect your head', danger:'By the window / IV stand' } },
+          hotel:{ name:'Hotel room', zones:{ safe:'In bed with a pillow', danger:'By the large mirror' } },
+          hallway:{ name:'Hallway', zones:{ safe:'Against the inner load-bearing wall', danger:'By the window / under lights' } }
+        }},
+      evacuation:{ title:'Evacuation from a burning building', desc:'Escape the burning building: follow the green EXIT signs and make the right choice at each door. 3D view.' }
+    }
+  }
+};
+
+
+const I18n = {
+  lang:'sl',
+  set(l){ this.lang=l; document.documentElement.lang=l; this.apply(); App.onLangChange(); },
+  t(path){ return path.split('.').reduce((o,k)=>o&&o[k], I18N[this.lang]) ?? path; },
+  apply(){
+    document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=this.t(el.dataset.i18n));
+    document.querySelectorAll('[data-i18n-html]').forEach(el=>el.innerHTML=this.t(el.dataset.i18nHtml));
+  }
+};
+
+/* --------------------------------------------------------------------------
+   Storage — persists best score per game + best global total.
+   -------------------------------------------------------------------------- */
+const Storage = {
+  KEY:'gaslab.v1',
+  data:{ best:{}, globalBest:0 },
+  load(){ try{ const r=localStorage.getItem(this.KEY); if(r) this.data=Object.assign(this.data,JSON.parse(r)); }catch(e){} },
+  save(){ try{ localStorage.setItem(this.KEY, JSON.stringify(this.data)); }catch(e){} },
+  bestFor(id){ return this.data.best[id]||0; },
+  recordGame(id, score){ if(score>(this.data.best[id]||0)){ this.data.best[id]=score; this.save(); } },
+  recordGlobal(total){ if(total>this.data.globalBest){ this.data.globalBest=total; this.save(); } }
+};
+
+/* --------------------------------------------------------------------------
+   Audio — tolerant loader. Drop royalty-free files into ./sounds/ (see README).
+   Missing files fail silently so the game always runs.
+   -------------------------------------------------------------------------- */
+const Audio2 = {
+  enabled:true, unlocked:false,
+  files:{ correct:'sounds/correct.mp3', wrong:'sounds/wrong.mp3', win:'sounds/win.mp3', click:'sounds/click.mp3', bg:'sounds/background.mp3' },
+  cache:{},
+  get(name){ if(!this.cache[name]){ const a=new Audio(this.files[name]); a.preload='auto'; if(name==='bg'){a.loop=true; a.volume=.4;} this.cache[name]=a; } return this.cache[name]; },
+  unlock(){ this.unlocked=true; }, // called on first user gesture (Start button)
+  play(name){ if(!this.enabled||!this.unlocked) return; const a=this.get(name); try{ a.currentTime=0; a.play().catch(()=>{}); }catch(e){} },
+  startBg(){ if(this.enabled&&this.unlocked){ try{ this.get('bg').play().catch(()=>{});}catch(e){} } },
+  stopBg(){ try{ const a=this.cache.bg; if(a){a.pause();} }catch(e){} },
+  toggle(){ this.enabled=!this.enabled; if(!this.enabled) this.stopBg(); else this.startBg(); return this.enabled; }
+};
+
+/* --------------------------------------------------------------------------
+   Stage — scale the 1920x1080 canvas to fit the viewport (16:9 kiosks fill it,
+   other ratios letterbox). All internal coordinates stay simple.
+   -------------------------------------------------------------------------- */
+const Stage = {
+  el:null,
+  init(){ this.el=document.getElementById('stage'); window.addEventListener('resize',()=>this.fit()); this.fit(); },
+  fit(){ const s=Math.min(innerWidth/1920, innerHeight/1080); this.el.style.transform=`scale(${s})`; }
+};
+
+/* --------------------------------------------------------------------------
+   Timer — one budget per game (default 60s), runs across that game's levels.
+   -------------------------------------------------------------------------- */
+class Timer{
+  constructor(seconds, onTick, onEnd){ this.total=seconds; this.left=seconds; this.onTick=onTick; this.onEnd=onEnd; this.h=null; }
+  start(){ this.stop(); this.h=setInterval(()=>{ this.left--; this.onTick(this.left,this.total); if(this.left<=0){ this.stop(); this.onEnd(); } },1000); this.onTick(this.left,this.total); }
+  stop(){ if(this.h){ clearInterval(this.h); this.h=null; } }
+}
+
+/* --------------------------------------------------------------------------
+   Scoring — +10 correct / -10 wrong (floored at 0). Time bonus on success.
+   -------------------------------------------------------------------------- */
+class Scoring{
+  constructor(cfg){ this.correct=cfg.pointsCorrect; this.wrong=cfg.pointsWrong; this.bonusPerSec=cfg.timeBonusPerSecond; this.score=0; }
+  hit(){ this.score+=this.correct; return this.score; }
+  miss(){ this.score=Math.max(0,this.score+this.wrong); return this.score; }
+  finalize(secondsLeft, success){ const bonus = success ? secondsLeft*this.bonusPerSec : 0; this.bonus=bonus; this.final=Math.max(0,this.score+bonus); return this.final; }
+}
+
+/* --------------------------------------------------------------------------
+   Validators — pluggable per game type. reveal is live (Game 1); the others
+   are ready for Games 2 & 3 (just need config + art).
+   -------------------------------------------------------------------------- */
+const Validators = {
+  reveal:(zone)=> zone.correct === true,                         // Game 1
+  match:(zone,tool)=> (zone.accepts||[]).includes(tool.id),      // Game 2b
+  classify:(zone,tool)=> zone.expects === tool.mark,             // Game 3
+  sequence:(zone,tool,state)=> zone.expects === Number(tool.order) && Number(tool.order) === state.nextOrder // Game 2a
+};
+
+/* --------------------------------------------------------------------------
+   Feedback — popups + sounds. Animations live in CSS (transform/opacity only,
+   so they stay smooth on a Raspberry Pi).
+   -------------------------------------------------------------------------- */
+const Feedback = {
+  popup(x,y,text,kind){ const p=document.createElement('div'); p.className='popup '+kind; p.textContent=text;
+    p.style.left=x+'px'; p.style.top=y+'px'; document.body.appendChild(p); setTimeout(()=>p.remove(),1000); },
+  correct(x,y){ this.popup(x,y,'+10','plus'); Audio2.play('correct'); },
+  wrong(x,y){ this.popup(x,y,'−10','minus'); Audio2.play('wrong'); }
+};
+
+/* --------------------------------------------------------------------------
+   DragController — pointer events (mouse + touch). Lifts a ghost of the tool,
+   hit-tests its centre against zone rects on drop.
+   -------------------------------------------------------------------------- */
+const Drag = {
+  bind(toolEl, onDrop){
+    let ghost=null, id=null;
+    const down=(e)=>{ if(toolEl.dataset.locked) return; id=e.pointerId; toolEl.setPointerCapture(id);
+      toolEl.classList.add('dragging'); ghost=document.createElement('div'); ghost.className='tool-ghost';
+      ghost.innerHTML=toolEl.innerHTML; if(toolEl.dataset.mark) ghost.dataset.mark=toolEl.dataset.mark; document.body.appendChild(ghost); move(e); };
+    const move=(e)=>{ if(!ghost) return; ghost.style.left=e.clientX+'px'; ghost.style.top=e.clientY+'px'; };
+    const up=(e)=>{ if(!ghost) return; toolEl.classList.remove('dragging');
+      if(ghost) ghost.remove(); ghost=null; onDrop(e.clientX,e.clientY); };
+    toolEl.addEventListener('pointerdown',down);
+    toolEl.addEventListener('pointermove',move);
+    toolEl.addEventListener('pointerup',up);
+    toolEl.addEventListener('pointercancel',()=>{ if(ghost){ghost.remove();ghost=null;} toolEl.classList.remove('dragging'); });
+  }
+};
+
+/* --------------------------------------------------------------------------
+   GameRunner — orchestrates one game across its levels using the config.
+   -------------------------------------------------------------------------- */
+class GameRunner{
+  constructor(game){
+    this.game=game;
+    this.levelIdx=0;
+    this.scoring=new Scoring(game);
+    this.gameValidator=game.validator;
+    this.state={ nextOrder:1 };
+    this.board=document.getElementById('board');
+    this.bg=document.getElementById('bg');
+    this.toolsEl=document.getElementById('tools');
+    this.title=document.getElementById('scene-title');
+    this.trayMsg=document.getElementById('tray-msg');
+  }
+  begin(){
+    document.getElementById('hud').hidden=false;
+    document.getElementById('timebar').hidden=false;
+    this.timer=new Timer(this.game.timeLimit, (l,t)=>this.tick(l,t), ()=>this.end(false));
+    this.loadLevel(0);
+    Audio2.startBg();
+    this.timer.start();
+    this.updateScore();
+  }
+  tick(left,total){
+    document.getElementById('hud-time').textContent=left;
+    document.getElementById('timebar-fill').style.transform=`scaleX(${left/total})`;
+    const low=left<=10;
+    document.getElementById('hud-time-chip').classList.toggle('low',low);
+    document.getElementById('timebar').classList.toggle('low',low);
+  }
+  updateScore(){ document.getElementById('hud-score').textContent=this.scoring.score; }
+  loadLevel(i){
+    this.levelIdx=i; const lvl=this.game.levels[i];
+    const L=I18n.t(`games.${this.game.id}.levels.${lvl.key}`);
+    this.bg.classList.add('fade'); this.bg.src=ASSETS[lvl.bg]; setTimeout(()=>this.bg.classList.remove('fade'),260);
+    this.validator=Validators[lvl.validator||this.gameValidator];
+    this.title.textContent=L.name;
+    // zones
+    this.board.querySelectorAll('.zone').forEach(z=>z.remove());
+    this.remaining = lvl.zones.filter(z=>z.correct!==false).length || lvl.zones.length;
+    lvl.zones.forEach(z=>{
+      const el=document.createElement('div'); el.className='zone'+(z.cls?' '+z.cls:''); el.dataset.id=z.id;
+      el.style.left=z.left; el.style.top=z.top; el.style.width=z.width;
+      if(z.height) el.style.height=z.height;
+      const lbl=L.zones?.[z.id]||'';
+      if(z.cls==='target') el.innerHTML=`<div class="halo"></div><span class="zone-num">?</span><div class="label">${lbl}</div>`;
+      else if(z.cls==='card') el.innerHTML=`${z.emoji?`<span class="zone-icon">${z.emoji}</span>`:''}${z.img?`<img src="${ASSETS[z.img]}" alt="">`:''}<div class="label">${lbl}</div>`;
+      else el.innerHTML=`<div class="halo"></div>${z.img?`<img src="${ASSETS[z.img]}" alt="">`:''}<div class="label">${lbl}</div>`;
+      el._zone=z; this.board.appendChild(el);
+    });
+    // tools (refreshed per level)
+    this.buildTools(lvl.tools||this.game.tools);
+    this.trayMsg.textContent='';
+  }
+  buildTools(tools){
+    this.toolsEl.innerHTML='';
+    tools.forEach(t=>{
+      const count=t.count||1;
+      for(let k=0;k<count;k++){
+        const el=document.createElement('div'); el.className='tool';
+        let thtml=''; if(t.icon) thtml+=`<img src="${ASSETS[t.icon]}" alt="">`; if(t.label) thtml+=`<span class="${t.icon?'tool-label':'num'}">${t.label}</span>`; if(!thtml) thtml=`<span class="num">${t.id}</span>`; el.innerHTML=thtml;
+        el._tool=t; if(t.mark) el.dataset.mark=t.mark;
+        Drag.bind(el,(x,y)=>this.handleDrop(el,t,x,y));
+        this.toolsEl.appendChild(el);
+      }
+    });
+  }
+  handleDrop(toolEl, tool, x, y){
+    const zones=[...this.board.querySelectorAll('.zone')];
+    let hit=null;
+    for(const z of zones){ const r=z.getBoundingClientRect();
+      if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){ hit=z; break; } }
+    if(hit && hit.classList.contains('found')){
+      // already solved — ignore silently (no penalty)
+    } else if(hit && this.validator(hit._zone, tool, this.state)){
+      hit.classList.add('found'); this.scoring.hit(); this.updateScore(); Feedback.correct(x,y);
+      this.state.nextOrder++;
+      const zn=hit.querySelector('.zone-num'); if(zn) zn.textContent=tool.order||tool.label||'✓'; if(tool.mark) hit.dataset.mark=tool.mark;
+      if(tool.consumeOnCorrect){ toolEl.dataset.locked='1'; toolEl.style.visibility='hidden'; }
+      this.remaining--;
+      if(this.remaining<=0) this.advance();
+    } else {
+      this.scoring.miss(); this.updateScore(); Feedback.wrong(x,y);
+    }
+  }
+  advance(){
+    if(this.levelIdx < this.game.levels.length-1){
+      setTimeout(()=>{ this.state.nextOrder=1; this.loadLevel(this.levelIdx+1); }, 650);
+    } else {
+      setTimeout(()=>this.end(true), 650);
+    }
+  }
+  end(success){
+    this.timer.stop(); Audio2.stopBg();
+    const left=Math.max(0,this.timer.left);
+    const final=this.scoring.finalize(left, success);
+    if(success) Audio2.play('win');
+    Storage.recordGame(this.game.id, final);
+    App.onGameEnd(this.game.id, final, success, this.scoring.score, this.scoring.bonus, left);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   GAMES registry — data-driven. Add a game = add an entry here (+ i18n + art).
+   Game 1 is fully built. Games 2 & 3 are declared as slots so the menu shows
+   they are ready to fill (validators already exist in the engine).
+   -------------------------------------------------------------------------- */
+
+
+const GAMES = [
+  { id:'causes',       icon:'🔍',  path:'../igra1_pozarne_nevarnosti/index.html' },
+  { id:'extinguisher', icon:'🧯',  path:'../igra2_gasilni_aparat/index.html' },
+  { id:'earthquake',   icon:'🏚️', path:'../igra3_potres/index.html' },
+  { id:'evacuation',   icon:'🚪',  path:'../igra4_evakuacija/index.html' }
+];
+
+/* ---- Hub controller: menu, launches games in isolated iframes, aggregates scores ---- */
+const HUB = {
+  results:{}, played:new Set(),
+  init(){
+    Storage.load(); Stage.init(); this.spawnEmbers();
+    const p=new URLSearchParams(location.search); const lang=(p.get('lang')==='en')?'en':'sl';
+    I18n.lang=lang; document.documentElement.lang=lang;
+    document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.lang===lang));
+    I18n.apply();
+    GAMES.forEach(g=>{ this.results[g.id]=this.readBest(g.id); });
+    this.renderMenu();
+    document.getElementById('lang').addEventListener('click',e=>{ const b=e.target.closest('[data-lang]'); if(!b) return;
+      document.querySelectorAll('#lang button').forEach(x=>x.classList.toggle('on',x===b)); I18n.lang=b.dataset.lang; document.documentElement.lang=I18n.lang; I18n.apply(); this.renderMenu(); });
+    document.getElementById('btn-replay-all').addEventListener('click',()=>this.restartAllGames());
+    window.addEventListener('message',e=>{ const d=e.data; if(!d||typeof d!=='object') return;
+      if(d.type==='gaslab:end') this.onEnd(d); else if(d.type==='gaslab:menu') this.closeGame(); });
+  },
+  spawnEmbers(){ const c=document.getElementById('embers'); for(let i=0;i<26;i++){ const s=document.createElement('span');
+    s.style.left=Math.random()*100+'%'; const d=4+Math.random()*6; s.style.animationDuration=d+'s';
+    s.style.animationDelay=(-Math.random()*d)+'s'; const sc=.5+Math.random(); s.style.transform=`scale(${sc})`; c.appendChild(s); } },
+  readBest(id){ try{ return Math.max(parseInt(localStorage.getItem('gaslab.best.'+id))||0, Storage.bestFor(id)); }catch(e){ return Storage.bestFor(id); } },
+  total(){ return GAMES.reduce((s,g)=>s+(this.results[g.id]||0),0); },
+  restartAllGames(){
+    this.played.clear();
+    this.results = {};
+    GAMES.forEach(g=>{
+      this.results[g.id]=0;
+      try{ localStorage.removeItem('gaslab.best.'+g.id); }catch(e){}
+    });
+    Storage.data={ best:{}, globalBest:0 };
+    try{ localStorage.removeItem(Storage.KEY); }catch(e){}
+    this.renderMenu();
+  },
+  renderMenu(){
+    const grid=document.getElementById('menu-grid'); grid.innerHTML='';
+    GAMES.forEach((g,i)=>{ const done=this.played.has(g.id); const best=this.results[g.id]||0;
+      const card=document.createElement('div'); card.className='card'+(done?' done':''); card.style.animationDelay=(i*0.08)+'s';
+      card.innerHTML=`${done?`<div class="stamp ok">${I18n.t('ui.completed')}</div><div class="veil"></div>`:''}`+
+        `<div class="ic">${g.icon}</div><h2>${I18n.t('games.'+g.id+'.title')}</h2><p>${I18n.t('games.'+g.id+'.desc')}</p>`+
+        `${best?`<div class="best">${I18n.t('ui.best')}: ${best}</div>`:''}`;
+      if(!done) card.addEventListener('click',()=>this.openGame(g));
+      grid.appendChild(card); });
+    document.getElementById('btn-replay-all').hidden=!GAMES.every(g=>this.played.has(g.id));
+    document.getElementById('sum-all').textContent=this.total();
+  },
+  openGame(g){
+    document.getElementById('appbar').hidden=true;
+    let ext=document.getElementById('ext');
+    if(!ext){ ext=document.createElement('section'); ext.id='ext'; ext.className='screen';
+      ext.innerHTML='<iframe id="ext-frame" title="GasLab" allow="autoplay; fullscreen; pointer-lock" allowfullscreen></iframe>'+
+                    '<button id="ext-close" class="iconbtn" title="Meni">✕</button>';
+      document.getElementById('stage').appendChild(ext);
+      ext.querySelector('#ext-close').addEventListener('click',()=>this.closeGame()); }
+    ext.querySelector('#ext-frame').src=g.path+'?embed=1&lang='+I18n.lang;
+    document.getElementById('menu').hidden=true; ext.hidden=false;
+  },
+  onEnd(d){ const id=d.game; const final=Math.max(0,d.score|0);
+    this.results[id]=Math.max(this.results[id]||0, final); this.played.add(id);
+    Storage.recordGame(id, final); try{ localStorage.setItem('gaslab.best.'+id, String(this.results[id])); }catch(e){}
+    this.showPanel({ icon:d.success?'🏆':'⏱️', title:d.success?I18n.t('ui.wellDone'):I18n.t('ui.timeUp'), text:'',
+      stats:[ {k:I18n.t('games.'+id+'.title'), v:final}, {k:I18n.t('ui.sumAll'), v:this.total(), red:true} ],
+      actions:[{label:I18n.t('ui.backToMenu'), cls:'primary', fn:()=>this.closeGame()}] }); },
+  closeGame(){ const ext=document.getElementById('ext'); if(ext){ const f=ext.querySelector('#ext-frame'); if(f) f.src='about:blank'; ext.hidden=true; }
+    this.hidePanel(); document.getElementById('appbar').hidden=false; document.getElementById('menu').hidden=false; this.renderMenu(); },
+  showPanel(o){ const p=document.getElementById('panel');
+    p.innerHTML=`<div class="ic">${o.icon}</div><h2>${o.title}</h2>${o.text?`<p>${o.text}</p>`:''}`+
+      `${o.stats?`<div class="stats">${o.stats.map(s=>`<div><div class="k">${s.k}</div><div class="v ${s.red?'red':''}">${s.v}</div></div>`).join('')}</div>`:''}<div class="actions"></div>`;
+    const act=p.querySelector('.actions');
+    (o.actions||[]).forEach(a=>{ const b=document.createElement('button'); b.className='btn '+(a.cls||'ghost'); b.textContent=a.label; b.onclick=a.fn; act.appendChild(b); });
+    document.getElementById('overlay').hidden=false; },
+  hidePanel(){ document.getElementById('overlay').hidden=true; }
+};
+window.addEventListener('DOMContentLoaded',()=>HUB.init());
+
+</script>
+<!-- GasLab račun + lestvica (beleženje rezultatov igralca; igre ostanejo nespremenjene) -->
+<script src="../accounts.js"></script>
+</body>
+</html>

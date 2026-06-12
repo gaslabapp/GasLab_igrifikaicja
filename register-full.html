@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GasLab</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="reg-col">
+    <div class="topbar">
+      <a class="brand-plate" href="highscore.html"><img class="brand-logo" src="assets/gaslab-logo.png" alt="GasLab"></a>
+      <span class="spacer"></span>
+      <div class="lang-switch" id="lang">
+        <button type="button" data-lang="sl">SL</button>
+        <button type="button" data-lang="en">EN</button>
+      </div>
+    </div>
+
+    <h1 data-i18n-html="title">Polna <b>registracija</b></h1>
+
+    <div class="formcard">
+      <div class="field">
+        <label for="nick" data-i18n="nick_label">Psevdonim *</label>
+        <input id="nick" type="text" maxlength="24" autocomplete="off" data-i18n-ph="nick_ph" placeholder="Prikazano na lestvici">
+      </div>
+      <div class="field">
+        <label for="name" data-i18n="name_label">Ime in priimek *</label>
+        <input id="name" type="text" maxlength="80" autocomplete="name" data-i18n-ph="name_ph" placeholder="Janez Novak">
+      </div>
+      <div class="field">
+        <label for="email" data-i18n="email_label">E-mail *</label>
+        <input id="email" type="email" maxlength="120" autocomplete="email" data-i18n-ph="email_ph" placeholder="janez@primer.si">
+      </div>
+      <div class="field">
+        <label for="phone" data-i18n="phone_label">Telefonska številka *</label>
+        <input id="phone" type="tel" maxlength="32" autocomplete="tel" data-i18n-ph="phone_ph" placeholder="+386 ...">
+      </div>
+      <div class="field">
+        <label for="pass" data-i18n="pass_label">Geslo *</label>
+        <input id="pass" type="password" maxlength="64" autocomplete="new-password" data-i18n-ph="pass_ph" placeholder="Vsaj 6 znakov">
+        <div class="hint" data-i18n="pass_hint">Geslo se shrani zgoščeno (hash), nikoli v čistopisu.</div>
+      </div>
+
+      <label class="consent" for="gdpr">
+        <input id="gdpr" type="checkbox">
+        <span data-i18n="gdpr">Z oddajo obrazca soglašam, da se moji osebni podatki obdelujejo za namen registracije
+        v sistem GasLab, prikaza rezultatov in obveščanja o aktivnostih projekta GasLab. Podatki bodo
+        obdelani skladno z veljavno zakonodajo o varstvu osebnih podatkov in GDPR.</span>
+      </label>
+
+      <div class="err" id="err"></div>
+      <button class="btn primary lg" id="go" style="width:100%; justify-content:center" data-i18n="go">Registriraj se in igraj →</button>
+    </div>
+    </div>
+  </div>
+
+  <img class="eu-credit" style="height:128px" src="assets/logoti_LAS.png" alt="Sofinancira Evropska unija — LAS Obsotelje in Kozjansko">
+
+  <script src="accounts.js"></script>
+  <script>
+  var MENU = "glavni_meni/index.html";
+  var $ = function(id){ return document.getElementById(id); };
+  var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  /* Dvojezični nizi (SL/EN) ------------------------------------------------*/
+  var T = {
+    sl: {
+      docTitle: "GasLab – Registracija",
+      title: "Polna <b>registracija</b>",
+      nick_label: "Psevdonim *", nick_ph: "Prikazano na lestvici",
+      name_label: "Ime in priimek *", name_ph: "Janez Novak",
+      email_label: "E-mail *", email_ph: "janez@primer.si",
+      phone_label: "Telefonska številka *", phone_ph: "+386 ...",
+      pass_label: "Geslo *", pass_ph: "Vsaj 6 znakov",
+      pass_hint: "Geslo se shrani zgoščeno (hash), nikoli v čistopisu.",
+      gdpr: "Z oddajo obrazca soglašam, da se moji osebni podatki obdelujejo za namen registracije v sistem GasLab, prikaza rezultatov in obveščanja o aktivnostih projekta GasLab. Podatki bodo obdelani skladno z veljavno zakonodajo o varstvu osebnih podatkov in GDPR.",
+      go: "Registriraj se in igraj →",
+      err_nick: "Vpiši psevdonim (vsaj 2 znaka).",
+      err_taken: "Ta psevdonim je že v uporabi.",
+      err_name: "Vpiši ime in priimek.",
+      err_email: "Vpiši veljaven e-mail.",
+      err_phone: "Vpiši telefonsko številko.",
+      err_pass: "Geslo naj ima vsaj 6 znakov.",
+      err_consent: "Za registracijo je potrebna privolitev (GDPR).",
+      err_generic: "Napaka pri registraciji."
+    },
+    en: {
+      docTitle: "GasLab – Registration",
+      title: "Full <b>registration</b>",
+      nick_label: "Pseudonym *", nick_ph: "Shown on the leaderboard",
+      name_label: "Full name *", name_ph: "John Smith",
+      email_label: "Email *", email_ph: "john@example.com",
+      phone_label: "Phone number *", phone_ph: "+386 ...",
+      pass_label: "Password *", pass_ph: "At least 6 characters",
+      pass_hint: "The password is stored hashed, never in plain text.",
+      gdpr: "By submitting this form I consent to the processing of my personal data for the purpose of registration in the GasLab system, displaying results and informing me about GasLab project activities. The data will be processed in accordance with applicable data protection legislation and the GDPR.",
+      go: "Register and play →",
+      err_nick: "Enter a pseudonym (at least 2 characters).",
+      err_taken: "This pseudonym is already taken.",
+      err_name: "Enter your full name.",
+      err_email: "Enter a valid email.",
+      err_phone: "Enter a phone number.",
+      err_pass: "Password must be at least 6 characters.",
+      err_consent: "Consent (GDPR) is required to register.",
+      err_generic: "Registration error."
+    }
+  };
+  var lang = (localStorage.getItem("gaslab.lang") === "en") ? "en" : "sl";
+
+  function applyLang(l){
+    lang = l;
+    try { localStorage.setItem("gaslab.lang", l); } catch(e){}
+    var d = T[l];
+    document.documentElement.lang = l;
+    document.title = d.docTitle;
+    document.querySelectorAll("[data-i18n]").forEach(function(el){ var k=el.getAttribute("data-i18n"); if(d[k]!=null) el.textContent=d[k]; });
+    document.querySelectorAll("[data-i18n-html]").forEach(function(el){ var k=el.getAttribute("data-i18n-html"); if(d[k]!=null) el.innerHTML=d[k]; });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function(el){ var k=el.getAttribute("data-i18n-ph"); if(d[k]!=null) el.placeholder=d[k]; });
+    document.querySelectorAll("#lang button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-lang")===l); });
+  }
+  document.querySelectorAll("#lang button").forEach(function(b){
+    b.addEventListener("click", function(){ applyLang(b.getAttribute("data-lang")); });
+  });
+  applyLang(lang);
+
+  /* Registracija -----------------------------------------------------------*/
+  async function submit(){
+    var d = T[lang];
+    $("err").textContent = "";
+    var pseudonym = $("nick").value.trim();
+    var name  = $("name").value.trim();
+    var email = $("email").value.trim();
+    var phone = $("phone").value.trim();
+    var pass  = $("pass").value;
+    var consent = $("gdpr").checked;
+
+    if(pseudonym.length < 2) return fail(d.err_nick, "nick");
+    if(GLAccounts.nickTaken(pseudonym)) return fail(d.err_taken, "nick");
+    if(name.length < 3) return fail(d.err_name, "name");
+    if(!emailRe.test(email)) return fail(d.err_email, "email");
+    if(phone.length < 6) return fail(d.err_phone, "phone");
+    if(pass.length < 6) return fail(d.err_pass, "pass");
+    if(!consent) return fail(d.err_consent, "gdpr");
+
+    $("go").disabled = true;
+    try{
+      await GLAccounts.registerFull({ pseudonym:pseudonym, name:name, email:email, phone:phone, password:pass, consent:true });
+      location.href = MENU + "?lang=" + lang;   // jezik prenesemo v glavni meni
+    }catch(e){ $("go").disabled = false; $("err").textContent = e.message || d.err_generic; }
+  }
+  function fail(msg, id){ $("err").textContent = msg; var el=$(id); if(el) el.focus(); }
+  $("go").addEventListener("click", submit);
+  </script>
+</body>
+</html>
